@@ -94,7 +94,7 @@ export function ProofLine({ chance, historyFirst }: { chance: Chance; historyFir
   const days = groupWord(chance.group);
   if (chance.holiday && !chance.littleHistory) return null;
   return (
-    <div className="flex flex-col gap-1 pb-3 text-body text-ink">
+    <div className="flex flex-col gap-1 pb-3 text-body text-pretty text-ink">
       {!chance.holiday && (
         <p>
           On this block, at your time: tickets on {chance.k} of {chance.n} {days}.

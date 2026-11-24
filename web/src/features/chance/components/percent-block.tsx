@@ -30,7 +30,7 @@ export function PercentBlock({ chance, start, stay }: Props) {
       <p className="text-time font-bold text-ink" aria-live="polite">
         {percentText(chance.estimate)}
       </p>
-      <p className="text-body text-gray">
+      <p className="text-body text-pretty text-gray">
         if you park here illegally for {stayText(stay)} from {clockText(start)}
       </p>
     </div>

@@ -59,7 +59,7 @@ export function BaseFade({ base }: { base: string }) {
     <span
       aria-hidden
       className="pointer-events-none absolute inset-0 block"
-      style={{ background: `linear-gradient(to top, ${base}e6 0%, ${base}99 45%, ${base}00 85%)` }}
+      style={{ background: `linear-gradient(to top, ${base}f2 0%, ${base}d9 50%, ${base}00 92%)` }}
     />
   );
 }

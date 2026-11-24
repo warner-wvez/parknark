@@ -44,32 +44,18 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
   const busiest = weekday.indexOf(Math.max(...weekday));
   const quietest = weekday.indexOf(Math.min(...weekday));
 
+  // In reading order, which is also the phone's order. On a computer the right column is the
+  // parking journey (check your spot, when to park, the busiest block) and the bottom left is the
+  // city story's detail under the city line: proximity and a shared column group each set.
   const tiles = [
     {
       key: "check",
-      className: "col-span-2 sm:col-span-1",
+      className: "col-span-2 sm:col-span-1 sm:col-start-3 sm:row-start-2",
       cta: true,
     },
     {
-      key: "since",
-      icon: CurrencyDollar,
-      value: dollarsText(meta.city.fines),
-      label: `in fines since ${since}, on ${countText(meta.city.tickets)} tickets`,
-      action: "Opens how much was written, on the Data page.",
-      href: "/data?range=all#money",
-      backdrop: { kind: "waves", base: "#0a4216", horizon: "#14832b", wave: "#68ce7e", crest: "#d0f4d8" },
-    },
-    {
-      key: "type",
-      icon: Receipt,
-      value: ticketName(highlights.mostCommon.type),
-      label: `the most common ticket: ${countText(highlights.mostCommon.tickets)}, ${Math.round(100 * highlights.mostCommon.share)}% of all`,
-      action: "Opens what people were ticketed for, on the Data page.",
-      href: "/data?range=all#what-for",
-      backdrop: { kind: "molten", base: "#6f0d00", colors: ["#e32d14", "#ff8a33"], core: "#fff5ed" },
-    },
-    {
       key: "hours",
+      className: "sm:col-start-3 sm:row-start-3",
       icon: Clock,
       value: hourRange(busiest),
       label: `busiest hour on weekdays, about ${countText(Math.round(weekday[busiest] / 10) * 10)} tickets. Quietest: ${hourRange(quietest)}.`,
@@ -79,12 +65,33 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
     },
     {
       key: "block",
+      className: "sm:col-start-3 sm:row-start-4",
       icon: MapPin,
       value: addressLabel(highlights.busiest.block),
       label: `the busiest block: ${countText(highlights.busiest.tickets)} tickets since ${since}. See its chance.`,
       action: "Closes this screen and opens that block's card.",
       onClick: onBusiestBlock,
       backdrop: { kind: "waves", base: "#391c57", horizon: "#7237ae", wave: "#ff83dd", crest: "#eadbfa" },
+    },
+    {
+      key: "since",
+      className: "sm:col-start-1 sm:row-start-4",
+      icon: CurrencyDollar,
+      value: dollarsText(meta.city.fines),
+      label: `in fines since ${since}, on ${countText(meta.city.tickets)} tickets`,
+      action: "Opens how much was written, on the Data page.",
+      href: "/data?range=all#money",
+      backdrop: { kind: "waves", base: "#0a4216", horizon: "#14832b", wave: "#68ce7e", crest: "#d0f4d8" },
+    },
+    {
+      key: "type",
+      className: "sm:col-start-2 sm:row-start-4",
+      icon: Receipt,
+      value: ticketName(highlights.mostCommon.type),
+      label: `the most common ticket: ${countText(highlights.mostCommon.tickets)}, ${Math.round(100 * highlights.mostCommon.share)}% of all`,
+      action: "Opens what people were ticketed for, on the Data page.",
+      href: "/data?range=all#what-for",
+      backdrop: { kind: "molten", base: "#6f0d00", colors: ["#e32d14", "#ff8a33"], core: "#fff5ed" },
     },
   ] as const;
 
@@ -98,7 +105,7 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
             transition={{ duration: 0.25 }}
-            className={cn("pointer-events-auto min-h-[132px]", "className" in tile ? tile.className : undefined)}
+            className={cn("pointer-events-auto min-h-[132px]", tile.className)}
           >
             {"cta" in tile ? (
               <button
@@ -108,14 +115,16 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
               >
                 <TileBackground backdrop={CHECK_BACKDROP} />
                 <BaseFade base={CHECK_BACKDROP.base} />
-                <span className="relative grid size-10 place-items-center rounded-md bg-white/20">
-                  <MagnifyingGlass size={20} weight="bold" aria-hidden />
-                </span>
                 <span className="relative flex flex-col gap-1">
                   <span className="text-title font-bold">Will you get a ticket?</span>
                   <span className="text-meta text-white/90">
-                    Check your spot: the chance for your stay, the quiet hours, and quieter blocks nearby.
+                    The chance for your stay, the quiet hours, and quieter blocks nearby.
                   </span>
+                </span>
+                {/* Looks like the search it leads to: the one tile you can start typing from. */}
+                <span className="relative flex min-h-11 items-center gap-2 rounded-sm bg-white px-3 text-row text-gray shadow-line">
+                  <MagnifyingGlass size={18} aria-hidden />
+                  Where are you parking?
                 </span>
               </button>
             ) : "href" in tile ? (

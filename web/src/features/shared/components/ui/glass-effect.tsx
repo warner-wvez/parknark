@@ -14,7 +14,7 @@ export const SPRING = "cubic-bezier(0.175, 0.885, 0.32, 2.2)";
  */
 const FROST = {
   light: { blur: "blur(3px)", wash: "rgba(255, 255, 255, 0.25)" },
-  text: { blur: "blur(10px)", wash: "rgba(255, 255, 255, 0.6)" },
+  text: { blur: "blur(10px)", wash: "rgba(255, 255, 255, 0.78)" },
   // Over a tile's own colored background: lets the color through and keeps the text readable.
   tint: { blur: "blur(8px)", wash: "rgba(255, 255, 255, 0.42)" },
   // Over a tile's own full-strength color: no wash, just the bend and the highlights.
@@ -32,18 +32,21 @@ type Props = {
   innerClassName?: string;
   frost?: keyof typeof FROST;
   still?: boolean;
+  /** The dock's springy hover change (the original component's). Off for glass that does not move. */
+  spring?: boolean;
 };
 
-export function GlassEffect({ children, className, innerClassName, frost = "light", still = false }: Props) {
+export function GlassEffect({ children, className, innerClassName, frost = "light", still = false, spring = false }: Props) {
   return (
     <div
       className={cn(
-        "relative flex overflow-hidden font-semibold text-ink transition-all duration-700 motion-reduce:transition-none",
+        "relative flex overflow-hidden font-semibold text-ink",
+        spring && "transition-all duration-700 motion-reduce:transition-none",
         className,
       )}
       style={{
         boxShadow: "0 6px 6px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.1)",
-        transitionTimingFunction: SPRING,
+        transitionTimingFunction: spring ? SPRING : undefined,
       }}
     >
       <div

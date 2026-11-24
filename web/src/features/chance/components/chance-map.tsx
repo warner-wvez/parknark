@@ -157,7 +157,8 @@ export function ChanceMap() {
         aria-label={introOpen ? "ParkNark" : undefined}
         tabIndex={introOpen ? -1 : undefined}
         className={cn(
-          "pointer-events-none absolute z-10 outline-none",
+          // z-1: above the map, below MapLibre's corner controls (z-2), so the map's credits stay in sight.
+          "pointer-events-none absolute z-[1] outline-none",
           introOpen
             ? "inset-0 m-auto grid h-fit max-h-full w-full max-w-[960px] auto-rows-[minmax(132px,auto)] grid-cols-2 gap-3 overflow-y-auto p-4 sm:grid-cols-3"
             : "inset-x-2 top-2 bottom-[112px] flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
@@ -184,7 +185,7 @@ export function ChanceMap() {
           ref={bannerRef}
           layout
           transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}
-          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "col-span-2 sm:row-span-2" : "sm:self-start")}
+          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "col-span-2 sm:col-start-1 sm:row-span-2 sm:row-start-2" : "sm:self-start")}
         >
           {introOpen && !closing && (
             <TileBackground backdrop={{ kind: "bends", base: "#f2f9ff", colors: ["#0075de", "#9849e8", "#2a9d99"] }} />
@@ -207,7 +208,7 @@ export function ChanceMap() {
             {introOpen && (
               <Link
                 href="/data#money"
-                className="inline-flex min-h-11 items-center gap-1 self-start text-ctl font-semibold text-blue focus-visible:outline-2 focus-visible:outline-blue"
+                className="inline-flex min-h-11 items-center gap-1 self-start text-ctl font-semibold text-blue-deep focus-visible:outline-2 focus-visible:outline-blue"
               >
                 See where the money comes from
                 <ArrowRight size={14} weight="bold" aria-hidden />

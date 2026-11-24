@@ -59,7 +59,7 @@ export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
     <main className="h-dvh overflow-y-auto bg-white">
       <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10 px-4 pt-10 pb-40">
         <header className="flex flex-col gap-2">
-          <h1 className="text-title font-bold text-ink">Chicago&rsquo;s parking tickets</h1>
+          <h1 className="text-time font-bold text-ink">Chicago&rsquo;s parking tickets</h1>
           <p className="text-body text-gray">
             From all {countText(stats.days.reduce((n, d) => n + d.tickets, 0))} tickets written from{" "}
             {monthDay(meta.history.first)} to {dayText(meta.history.last)}. Fines are as written on the ticket, not

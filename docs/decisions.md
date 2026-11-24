@@ -293,3 +293,11 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   light frost, since its green and blue figures would not read on dark color. The shaders draw at
   1x, stop off screen and with reduced motion, and unmount when the bento closes (7 WebGL surfaces
   open, 1 after). Color Bends adds three.js, loaded only with the bento.
+- **Bento regrouped (Warner's ask, same day):** the right column is the parking journey (check
+  your spot, the busiest and quietest hours, the busiest block); the city story's detail (fines
+  since Aug 8, the most common ticket) sits under the city line. The phone reads in the same order.
+  With every tile colored, the main tile stands out by a "Where are you parking?" field instead.
+- **Audit fixes:** the dock's springy easing is the dock's only; the map's credits stay visible
+  over the opening screen; green and blue text on glass over the map use Notion's green-700 and the
+  deeper blue (3.8 and 4.1:1 before); the banner's frost is whiter. The purple tile is kept as
+  Warner's pick though impeccable flags purple gradients. Report: reports/impeccable/.

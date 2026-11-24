@@ -31,7 +31,7 @@ function HowButton({ onClick, className }: { onClick: () => void; className?: st
       type="button"
       onClick={onClick}
       className={cn(
-        "-my-2 min-h-9 font-semibold text-blue focus-visible:outline-2 focus-visible:outline-blue max-sm:min-h-11",
+        "-my-2 min-h-9 font-semibold text-blue-deep focus-visible:outline-2 focus-visible:outline-blue max-sm:min-h-11",
         className,
       )}
     >
@@ -78,7 +78,7 @@ export function CityHeadline({ now, onHowItWorks, full = false }: Props) {
           Chicago made {amounts[index]} in parking tickets {labels[index]}
         </span>
         <span aria-hidden>Chicago made </span>
-        <span aria-hidden className="text-green">
+        <span aria-hidden className="text-green-deep">
           $<NumberTicker value={windows[index].fines} />
         </span>
         {/* A fixed break, so the sentence never re-wraps while the numbers change. */}
@@ -93,7 +93,7 @@ export function CityHeadline({ now, onHowItWorks, full = false }: Props) {
           aria-label={`Show tickets ${labels[(index + 1) % labels.length].slice(0, -1)}`}
           className="rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
         >
-          <MorphingText texts={labels} index={index} className="text-blue" />
+          <MorphingText texts={labels} index={index} className="text-blue-deep" />
         </button>
       </h1>
       <div className="flex flex-col gap-1 sm:max-w-[420px]">
