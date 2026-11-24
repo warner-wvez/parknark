@@ -20,20 +20,23 @@ def slug(block):
     return re.sub(r"[^a-z0-9]+", "-", block.lower()).strip("-")
 
 
-CITY_WINDOWS = (1, 3, 7)
+CITY_WINDOWS = (7, 30)
 
 
 def city(tickets, settings, first, last):
     """The whole city: every ticket, readable address or not.
 
-    `windows` holds the tickets and fines written over the last 1, 3, and 7 days in the files.
-    Fines are what was written on the tickets, not money collected. `hourly` is the average number
+    `windows` holds the tickets and fines written over the last 7 and 30 days in the files, every
+    day counted (holidays too); a window longer than the history is left out. Fines are what was
+    written on the tickets, not money collected. `hourly` is the average number
     of tickets written in each hour of the day, over past days like the user's (same day group,
     holidays left out), with street cleaning left out for days outside the sweeping season.
     """
     windows = []
     for days in CITY_WINDOWS:
         start = last - timedelta(days=days - 1)
+        if start < first:
+            continue
         inside = [t for t in tickets if start <= t.day <= last]
         windows.append({
             "days": days,

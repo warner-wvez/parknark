@@ -36,11 +36,11 @@ def day_rows(d):
     return rows
 
 
-def make_source(folder, rows=day_rows, skip=()):
+def make_source(folder, rows=day_rows, skip=(), last=LAST):
     (folder / "days").mkdir(parents=True)
-    officers = {"first": FIRST.isoformat(), "last": LAST.isoformat(), "violations": TYPES}
+    officers = {"first": FIRST.isoformat(), "last": last.isoformat(), "violations": TYPES}
     (folder / "officers.json").write_text(json.dumps(officers))
-    for d in days():
+    for d in days(last=last):
         if d not in skip:
             (folder / "days" / f"{d.isoformat()}.json").write_text(json.dumps(rows(d)))
 
@@ -136,18 +136,26 @@ def test_raw_files_are_kept_as_downloaded_and_every_version_is_fingerprinted(tmp
     assert len(block["tickets"]) == 41
 
 
-def test_city_totals_count_every_ticket_and_its_fine_over_the_last_days(tmp_path):
-    # Each day: 4 readable tickets with fines 70 + 60 + 70 + 60 = $260. The first day (Aug 8)
-    # also has one unreadable address, which is still a ticket and still a $70 fine.
-    project, _ = make_project(tmp_path)
+def test_city_totals_count_every_ticket_and_its_fine_over_the_last_7_and_30_days(tmp_path):
+    # Aug 8 to Sep 7: 31 days. Each day: 4 readable tickets with fines 70 + 60 + 70 + 60 = $260.
+    # The first day (Aug 8) also has one unreadable address, still a ticket and a $70 fine, and it
+    # falls just outside the 30 days (Aug 9 to Sep 7).
+    project, _ = make_project(tmp_path, last=date(2026, 9, 7))
     assert run_all(project).returncode == 0
     city = json.loads((project / "out" / "meta.json").read_text())["city"]
-    assert city["tickets"] == 14 * 4 + 1
+    assert city["tickets"] == 31 * 4 + 1
     assert city["windows"] == [
-        {"days": 1, "first": "2026-08-21", "last": "2026-08-21", "tickets": 4, "fines": 260.0},
-        {"days": 3, "first": "2026-08-19", "last": "2026-08-21", "tickets": 12, "fines": 780.0},
-        {"days": 7, "first": "2026-08-15", "last": "2026-08-21", "tickets": 28, "fines": 1820.0},
+        {"days": 7, "first": "2026-09-01", "last": "2026-09-07", "tickets": 28, "fines": 1820.0},
+        {"days": 30, "first": "2026-08-09", "last": "2026-09-07", "tickets": 120, "fines": 7800.0},
     ]
+
+
+def test_a_window_longer_than_the_history_is_left_out(tmp_path):
+    # Aug 8 to 21 is 14 days: the 7 days fit, the 30 days do not.
+    project, _ = make_project(tmp_path)
+    assert run_all(project).returncode == 0
+    windows = json.loads((project / "out" / "meta.json").read_text())["city"]["windows"]
+    assert [w["days"] for w in windows] == [7]
 
 
 def test_city_hourly_rate_is_the_average_over_days_like_today(tmp_path):
