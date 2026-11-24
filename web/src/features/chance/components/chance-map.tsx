@@ -4,23 +4,31 @@
  * The home screen: the Illinois map with the search and card panel over it. Holds the card's
  * state, works out the numbers once, and hands each part only what it shows.
  */
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { useParkDataContext } from "../context/park-data";
 import { useCardState } from "../hooks/use-card-state";
 import { useExampleSpots } from "../hooks/use-example-spots";
+import { useUrlState } from "../hooks/use-url-state";
 import { useChance } from "../hooks/use-chance";
 import { isoOfOffset } from "../lib/chance";
 import { clockText, dayText, ticketName } from "../lib/format";
 import { ChanceCard } from "./chance-card";
+import { CityHeadline } from "./city-headline";
+import { HowItWorks } from "./how-it-works";
 import { SearchBox } from "./search-box";
 import { StartHint } from "./start-hint";
 import { TicketMap, type MapPoint } from "./ticket-map";
 
+const DEFAULT_STAY = 60;
+
 export function ChanceMap() {
   const { meta, blocks, mapKey } = useParkDataContext();
   const examples = useExampleSpots(blocks);
-  const [state, dispatch] = useCardState(60, examples[0] ?? null);
+  const [state, dispatch] = useCardState(DEFAULT_STAY, examples[0] ?? null);
+  const limits = useMemo(() => ({ min: meta.min_minutes, step: meta.step_minutes }), [meta]);
+  useUrlState(state, dispatch, blocks, DEFAULT_STAY, limits);
+  const [howOpen, setHowOpen] = useState(false);
   const now = useChicagoNow(meta.step_minutes);
   const panelRef = useRef<HTMLElement>(null);
 
@@ -49,7 +57,8 @@ export function ChanceMap() {
         aria-label="Ticket chance"
         className="absolute z-10 flex flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:right-2 max-sm:bottom-[112px] max-sm:left-2 max-sm:max-h-[52dvh] sm:top-3 sm:left-3 sm:max-h-[calc(100dvh-24px-112px)] sm:w-[380px]"
       >
-        <div className="shrink-0 p-4 pb-2">
+        <div className="flex shrink-0 flex-col gap-3 p-4 pb-2">
+          <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} />
           <SearchBox onPick={pick} />
         </div>
         <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
@@ -69,6 +78,7 @@ export function ChanceMap() {
           )}
         </div>
       </aside>
+      <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>
   );
 }

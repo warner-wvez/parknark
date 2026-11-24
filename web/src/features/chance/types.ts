@@ -13,6 +13,17 @@ export type Meta = {
   quick_minutes: number[];
   types: string[];
   blocks: string[];
+  city: CityTotals;
+};
+
+/** Tickets and fines written across the city over the last `days` days in the files. */
+export type CityWindow = { days: number; first: string; last: string; tickets: number; fines: number };
+
+/** Every ticket in the files, the last 1, 3, and 7 days, and the usual tickets per hour of day. */
+export type CityTotals = {
+  tickets: number;
+  windows: CityWindow[];
+  hourly: Record<DayGroup, { in_season: number[]; out_of_season: number[] }>;
 };
 
 /** [day offset from history.first, minute after midnight, type index, address index, lat, lng] */

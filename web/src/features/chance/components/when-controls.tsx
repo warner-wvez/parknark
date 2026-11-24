@@ -51,7 +51,7 @@ export function WhenControls({ when, day, start, step, dispatch }: Props) {
           </button>
         )}
       </div>
-      {open && day && start !== null && (
+      {(open || when.mode === "picked") && day && start !== null && (
         <div className="flex gap-2">
           <label className="flex flex-col gap-0.5 text-meta text-gray">
             Day

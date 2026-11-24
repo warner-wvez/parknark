@@ -81,3 +81,40 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
 - **Shorter controls:** the five stay picks share one row of equal widths, and the start line
   says "Starting now: 10:30 AM" (now is always today). On a phone the first screen now shows the
   percent, the controls, the proof line, and the first closed row without scrolling.
+
+## 2026-11-24: the whole city first, and how it works
+
+- **North star for the look and flow:** "if Riley Walz designed this." Each call below cites a
+  pattern that shows up across his 30 walzr.com projects (my notes on them stay outside the
+  repo, with the other research).
+- **The city line:** the panel opens on what Chicago wrote in parking tickets over the newest
+  day, 3 days, and 7 days in the files ("Chicago wrote $70,425 in parking tickets on Sunday, Nov
+  22."), with the ticket count under it. Hovering the line steps through the three; a tap or
+  Enter on the dates does the same. His pattern: the whole first, as a sentence with a number,
+  then one case beside it (the example spot).
+- **"Wrote," not "made":** the dollars are fines as written on the tickets. Many are never paid
+  or are thrown out, so the line never says the city made or collected the money.
+- **"Yesterday" only when it is true:** Ora's files run a day or two behind. The line says
+  "yesterday" and "in the last 3 days" only when the newest day in the files is yesterday in
+  Chicago; otherwise it gives the dates. On Nov 24 the newest day was Sunday, Nov 22.
+- **Right now:** "Right now officers usually write about 660 an hour" is the citywide average
+  for this hour over past days like today (same day group, holidays left out, street cleaning
+  left out outside its season). It is an estimate from history, not live data.
+- **Size of the work and the door:** "I read all 501,962 tickets from Aug 8 to Sunday, Nov 22"
+  (Warner's approved wording) doubles as the freshness stamp. "How does this work?" opens a
+  dialog with where the tickets come from, how the chance is worked out, how it was tested, what
+  it cannot see, and "Not affiliated with the City of Chicago."
+- **How the blend was tested:** m = 20 was tuned on history only (learn Aug 10 to Sep 18, score
+  Sep 21 to Oct 30), then frozen and checked on five weekdays it had never seen, Nov 16 to 20.
+  The worst miss among scored ranges was 1.9 points for a 1-hour stay, 1.9 for 10 minutes, and
+  4.6 for 2 hours, against a bar of 5.0. Without the blend it was 4.4, 8.5, and 7.0. Chances of
+  50% and up were not scored.
+- **Shareable links:** the address bar carries the spot, the stay, and a picked start time
+  (`?at=204+E+Ohio+St&stay=240&when=2026-11-24T13:00`). The example spot and the defaults stay out.
+- **Morphing text:** adapted from Magic UI's MorphingText (MIT license). Changed so the caller
+  picks the text, the blur scales with the font size (the original is drawn for 40pt text and
+  wipes out 17 px letters mid-melt), the filter runs only during the melt so text at rest stays
+  sharp, and the width glides so the words after it slide. A fixed line break after the amount
+  keeps the sentence from re-wrapping mid-melt.
+- **The percent stays the biggest number on the card.** The city line is context; the chance at
+  your spot is the answer the app exists for.

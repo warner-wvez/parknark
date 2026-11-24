@@ -16,7 +16,10 @@ type Props = {
 const OTHER = -1;
 
 export function StayPicker({ quick, min, step, stay, onChange }: Props) {
-  const [other, setOther] = useState(!quick.includes(stay));
+  // "Other" stays open once chosen, and is open whenever the stay is not a quick pick (one
+  // from a shared link, say).
+  const [otherChosen, setOther] = useState(false);
+  const other = otherChosen || !quick.includes(stay);
   const options = [
     ...quick.map((minutes) => ({ value: minutes, label: minutes < 60 ? `${minutes} min` : stayText(minutes) })),
     { value: OTHER, label: "Other" },
