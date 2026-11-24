@@ -6,10 +6,8 @@
  */
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
-import { ArrowRight, X } from "@phosphor-icons/react";
+import { X } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "framer-motion";
-import Link from "next/link";
-import { Sparkline } from "@/features/shared/components/charts/sparkline";
 import { TileBackground } from "@/features/shared/components/backgrounds/tile-background";
 import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
 import { cn } from "@/lib/cn";
@@ -17,15 +15,17 @@ import { useParkDataContext } from "../context/park-data";
 import { useCardState } from "../hooks/use-card-state";
 import { useBlock } from "../hooks/use-block";
 import { useCitywide } from "../hooks/use-citywide";
+import { useCityRotation } from "../hooks/use-city-rotation";
 import { useExampleSpot } from "../hooks/use-example-spot";
 import { useNearby } from "../hooks/use-nearby";
 import { useUrlState } from "../hooks/use-url-state";
 import { useChance } from "../hooks/use-chance";
 import { hasBusyNeighbor, isoOfOffset } from "../lib/chance";
-import { addressLabel, clockText, dayText, monthDay, ticketName } from "../lib/format";
+import { addressLabel, clockText, dayText, ticketName } from "../lib/format";
 import { ChanceCard } from "./chance-card";
 import { shadeOf } from "./nearby-row";
 import { CityHeadline } from "./city-headline";
+import { CityHero } from "./city-hero";
 import { HowItWorks } from "./how-it-works";
 import { OpeningTiles } from "./opening-tiles";
 import { SearchBox } from "./search-box";
@@ -48,6 +48,7 @@ function hasSpotInUrl(): boolean {
 
 export function ChanceMap() {
   const { meta, example, highlights, mapKey } = useParkDataContext();
+  const rotation = useCityRotation(meta.city.windows);
   const exampleSpot = useExampleSpot(example);
   const [state, dispatch] = useCardState(DEFAULT_STAY, exampleSpot);
   const limits = useMemo(() => ({ min: meta.min_minutes, step: meta.step_minutes }), [meta]);
@@ -160,7 +161,8 @@ export function ChanceMap() {
           // z-1: above the map, below MapLibre's corner controls (z-2), so the map's credits stay in sight.
           "pointer-events-none absolute z-[1] outline-none",
           introOpen
-            ? "inset-0 m-auto grid h-fit max-h-full w-full max-w-[960px] auto-rows-[minmax(132px,auto)] grid-cols-2 gap-3 overflow-y-auto p-4 sm:grid-cols-3"
+            ? // Fixed row heights: each tile sizes its focus to the tile, so a row must not shrink to fit.
+              "inset-0 m-auto grid h-fit max-h-full w-full max-w-[960px] grid-cols-1 grid-rows-[auto_minmax(420px,auto)_200px_200px_170px_180px_200px] gap-3 overflow-y-auto p-4 sm:grid-cols-3 sm:grid-rows-[auto_210px_190px_190px]"
             : "inset-x-2 top-2 bottom-[112px] flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
         )}
       >
@@ -185,7 +187,7 @@ export function ChanceMap() {
           ref={bannerRef}
           layout
           transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}
-          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "col-span-2 sm:col-start-1 sm:row-span-2 sm:row-start-2" : "sm:self-start")}
+          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "sm:col-span-2 sm:col-start-1 sm:row-span-2 sm:row-start-2" : "sm:self-start")}
         >
           {introOpen && !closing && (
             <TileBackground backdrop={{ kind: "bends", base: "#f2f9ff", colors: ["#0075de", "#9849e8", "#2a9d99"] }} />
@@ -196,24 +198,17 @@ export function ChanceMap() {
             className={cn("flex-col rounded-md font-normal", introOpen ? "h-full px-6 py-5" : "px-4 py-3")}
             innerClassName={introOpen ? "flex h-full flex-col justify-between gap-4" : undefined}
           >
-            <motion.div layout="position" transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}>
-              <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} full={introOpen} />
+            <motion.div
+              layout="position"
+              transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}
+              className={cn(introOpen && "flex min-h-0 flex-1 flex-col")}
+            >
+              {introOpen ? (
+                <CityHero now={now} onHowItWorks={() => setHowOpen(true)} rotation={rotation} />
+              ) : (
+                <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} rotation={rotation} />
+              )}
             </motion.div>
-            {introOpen && (
-              <Sparkline
-                values={highlights.daily.map((d) => d.fines)}
-                caption={`Fines written each day, ${monthDay(highlights.daily[0].day)} to ${monthDay(highlights.daily.at(-1)!.day)}.`}
-              />
-            )}
-            {introOpen && (
-              <Link
-                href="/data#money"
-                className="inline-flex min-h-11 items-center gap-1 self-start text-ctl font-semibold text-blue-deep focus-visible:outline-2 focus-visible:outline-blue"
-              >
-                See where the money comes from
-                <ArrowRight size={14} weight="bold" aria-hidden />
-              </Link>
-            )}
           </GlassEffect>
         </motion.div>
         <OpeningTiles open={introOpen && !closing} now={now} still={moving} onCheckSpot={checkSpot} onBusiestBlock={openBusiestBlock} />

@@ -15,6 +15,11 @@ export function dayText(iso: string): string {
   return `${weekdayName(iso)}, ${MONTHS[m - 1]} ${d}`;
 }
 
+/** "Sat, Nov 21": a day in a chart's reading, where space is short. */
+export function shortDayText(iso: string): string {
+  return `${weekdayName(iso).slice(0, 3)}, ${monthDay(iso)}`;
+}
+
 /** "Aug 8" */
 export function monthDay(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);

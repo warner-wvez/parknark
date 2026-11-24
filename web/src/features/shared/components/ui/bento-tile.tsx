@@ -1,62 +1,75 @@
 "use client";
 
 /**
- * One tile of a bento grid: an icon, a value in large type, and a line under it, on the liquid
- * glass. A tile is a link (to the part of the app it describes) or a button. The grid layout is
- * adapted from 21st.dev's FeatureBento; the look is the app's own glass and Phosphor icons.
+ * One tile of a bento grid, laid out the way React Bits' Magic Bento does it: a small label on
+ * top, one visual filling the middle (the thing a person should see first: a figure, words, or a
+ * chart), and a short title and line at the bottom. On the liquid glass, or on an animated colored
+ * background. The whole tile is one link (to the part of the app it describes) or one button,
+ * laid over the tile; a chart that can be read point by point (`interactive`) sits above it, so
+ * pointing at the chart reads it and the rest of the tile still opens.
  */
 import { ArrowUpRight, type Icon } from "@phosphor-icons/react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { BaseFade, TileBackground, type TileBackdrop } from "../backgrounds/tile-background";
 import { GlassEffect } from "./glass-effect";
 
 type Props = {
   icon: Icon;
-  value: string;
+  /** The small label on top: what the tile is about. */
   label: string;
-  /** Tells a screen reader where the tile goes, when the value and label alone do not. */
+  /** Fills the middle of the tile. */
+  visual: ReactNode;
+  title: string;
+  detail?: string;
+  /** Tells a screen reader where the tile goes. */
   action: string;
+  /** The visual takes its own pointer and keyboard input (a chart read point by point). */
+  interactive?: boolean;
   className?: string;
   /** Holds the glass's bending filter still while the tiles move. */
   still?: boolean;
-  /** An animated colored background under the glass. */
   backdrop?: TileBackdrop;
 } & ({ href: string; onClick?: never } | { onClick: () => void; href?: never });
 
-export function BentoTile({ icon: TileIcon, value, label, action, className, still, backdrop, ...target }: Props) {
-  const body = (
-    <span className="relative block h-full overflow-hidden rounded-md">
+export function BentoTile({ icon: TileIcon, label, visual, title, detail, action, interactive = false, className, still, backdrop, ...target }: Props) {
+  const ink = backdrop ? "text-white" : "text-ink";
+  const muted = backdrop ? "text-white/85" : "text-gray";
+  const name = [`${label}: ${title}.`, detail, action].filter(Boolean).join(" ");
+  const cover = "absolute inset-0 z-[1] rounded-md focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white";
+  return (
+    <div className={cn("group relative h-full w-full overflow-hidden rounded-md", className)}>
       {backdrop && <TileBackground backdrop={backdrop} />}
       {backdrop && <BaseFade base={backdrop.base} />}
       <GlassEffect frost={backdrop ? "clear" : "text"} still={still} className="h-full flex-col rounded-md font-normal" innerClassName="flex h-full flex-col">
-        <span className="flex h-full flex-col justify-between gap-4 p-5 text-left">
-          <span className="flex items-start justify-between gap-2">
-            <span className={cn("grid size-10 place-items-center rounded-md text-white", backdrop ? "bg-white/20" : "bg-blue")}>
-              <TileIcon size={20} weight="bold" aria-hidden />
+        <div className={cn("relative flex h-full flex-col gap-2 p-4 text-left sm:p-5", ink)}>
+          {target.href ? (
+            <Link href={target.href} aria-label={name} className={cover} />
+          ) : (
+            <button type="button" onClick={target.onClick} aria-label={name} className={cover} />
+          )}
+          <p className={cn("flex items-center justify-between gap-2 text-meta font-semibold", muted)}>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <TileIcon size={16} weight="bold" aria-hidden className="shrink-0" />
+              <span className="truncate">{label}</span>
             </span>
             <ArrowUpRight
               size={18}
               aria-hidden
-              className={cn(backdrop ? "text-white/80" : "text-gray", "transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none")}
+              className="shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"
             />
-          </span>
-          <span className="flex flex-col gap-1">
-            <span className={cn("text-row font-bold sm:text-title", backdrop ? "text-white" : "text-ink")}>{value}</span>
-            <span className={cn("text-meta", backdrop ? "text-white/90" : "text-gray")}>{label}</span>
-          </span>
-        </span>
+          </p>
+          <div className={cn("relative min-h-0 flex-1", interactive && "z-[2]")} aria-hidden={interactive ? undefined : true}>
+            {visual}
+          </div>
+          <p aria-hidden className="flex flex-col gap-0.5">
+            {/* With no second line, the title takes the room the line would have used. */}
+            <span className={cn("font-bold", detail ? "text-row" : "text-title")}>{title}</span>
+            {detail && <span className={cn("text-meta", muted)}>{detail}</span>}
+          </p>
+        </div>
       </GlassEffect>
-    </span>
-  );
-  const classes = cn("group block h-full rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue", className);
-  return target.href ? (
-    <Link href={target.href} aria-label={`${value}: ${label}. ${action}`} className={classes}>
-      {body}
-    </Link>
-  ) : (
-    <button type="button" onClick={target.onClick} aria-label={`${value}: ${label}. ${action}`} className={classes}>
-      {body}
-    </button>
+    </div>
   );
 }

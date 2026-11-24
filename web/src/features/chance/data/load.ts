@@ -32,8 +32,8 @@ export async function loadExample(meta: Meta): Promise<BlockFile> {
 export type Highlights = {
   mostCommon: { type: string; tickets: number; share: number };
   busiest: { block: string; tickets: number; center: [number, number] };
-  /** Fines written on each of the last 30 days in the files, oldest first, for the hero's sparkline. */
-  daily: { day: string; fines: number }[];
+  /** Fines and tickets written on each of the last 30 days in the files, oldest first, for the hero's line. */
+  daily: { day: string; fines: number; tickets: number }[];
 };
 
 export async function loadHighlights(meta: Meta): Promise<Highlights> {
@@ -47,6 +47,6 @@ export async function loadHighlights(meta: Meta): Promise<Highlights> {
   return {
     mostCommon: { type: meta.types[type], tickets, share: tickets / meta.city.tickets },
     busiest: { block, tickets: blockTickets, center: [lat, lng] },
-    daily: stats.days.slice(-30).map((d) => ({ day: d.day, fines: d.fines })),
+    daily: stats.days.slice(-30).map((d) => ({ day: d.day, fines: d.fines, tickets: d.tickets })),
   };
 }

@@ -9,21 +9,17 @@
  * every number, with the door to how it all works. Phones keep only the count and the door, so the
  * percent for the visitor's spot still fits on the first screen; the door holds the rest.
  */
-import { useReducedMotion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
 import { MorphingText } from "@/features/shared/components/ui/morphing-text";
 import { NumberTicker } from "@/features/shared/components/ui/number-ticker";
 import { cn } from "@/lib/cn";
 import type { ChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { useParkDataContext } from "../context/park-data";
-import { aboutText, countText, dollarsText, usualPerHour, windowLabel } from "../lib/city";
+import type { CityRotation } from "../hooks/use-city-rotation";
+import { aboutText, countText, usualPerHour } from "../lib/city";
 import { dayText, monthDay } from "../lib/format";
 
-// The ticker lands on the new number 2.5 s after the switch, so each value then holds for 4.5 s.
-const ROTATE_MS = 7000;
 
-/** `full`: the opening screen, stacked, every line shown even on a phone. */
-type Props = { now: ChicagoNow | null; onHowItWorks: () => void; full?: boolean };
+type Props = { now: ChicagoNow | null; onHowItWorks: () => void; rotation: CityRotation };
 
 function HowButton({ onClick, className }: { onClick: () => void; className?: string }) {
   return (
@@ -40,24 +36,10 @@ function HowButton({ onClick, className }: { onClick: () => void; className?: st
   );
 }
 
-export function CityHeadline({ now, onHowItWorks, full = false }: Props) {
+export function CityHeadline({ now, onHowItWorks, rotation }: Props) {
   const { meta } = useParkDataContext();
-  const { windows, tickets } = meta.city;
-  const [index, setIndex] = useState(0);
-  const [held, setHeld] = useState(false);
-  const [stopped, setStopped] = useState(false);
-  const reduceMotion = useReducedMotion();
-
-  const labels = useMemo(() => windows.map((w) => `${windowLabel(w)}.`), [windows]);
-  const amounts = useMemo(() => windows.map((w) => dollarsText(w.fines)), [windows]);
-  const counts = useMemo(() => windows.map((w) => countText(w.tickets)), [windows]);
-  const next = () => setIndex((i) => (i + 1) % windows.length);
-
-  useEffect(() => {
-    if (reduceMotion || held || stopped || windows.length < 2) return;
-    const id = window.setInterval(() => setIndex((i) => (i + 1) % windows.length), ROTATE_MS);
-    return () => window.clearInterval(id);
-  }, [reduceMotion, held, stopped, windows.length]);
+  const { tickets } = meta.city;
+  const { windows, index, labels, amounts, counts } = rotation;
 
   const rate = now ? usualPerHour(meta, now.day, now.minute) : null;
   const about = rate === null ? null : aboutText(rate);
@@ -66,11 +48,11 @@ export function CityHeadline({ now, onHowItWorks, full = false }: Props) {
   return (
     <section
       aria-label="Parking tickets across Chicago"
-      className={cn("flex flex-col gap-1", full ? "gap-3" : "sm:flex-row sm:items-end sm:gap-8")}
-      onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHeld(false)}
+      className="flex flex-col gap-1 sm:flex-row sm:items-end sm:gap-8"
+      onPointerEnter={(e) => e.pointerType === "mouse" && rotation.hold(true)}
+      onPointerLeave={() => rotation.hold(false)}
+      onFocus={() => rotation.hold(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && rotation.hold(false)}
     >
       <h1 className="text-title font-bold text-ink">
         {/* Read aloud in place of the moving parts; select-none keeps it out of a copied line. */}
@@ -86,10 +68,7 @@ export function CityHeadline({ now, onHowItWorks, full = false }: Props) {
         <span aria-hidden>in parking tickets </span>
         <button
           type="button"
-          onClick={() => {
-            setStopped(true);
-            next();
-          }}
+          onClick={rotation.pick}
           aria-label={`Show tickets ${labels[(index + 1) % labels.length].slice(0, -1)}`}
           className="rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
         >
@@ -103,13 +82,13 @@ export function CityHeadline({ now, onHowItWorks, full = false }: Props) {
           <NumberTicker value={windows[index].tickets} />
           <span aria-hidden> tickets.</span>
           {rate !== null && (
-            <span className={cn(!full && "max-sm:hidden")}>
+            <span className="max-sm:hidden">
               {about ? ` Right now officers usually write ${about} an hour.` : " Right now officers usually write almost none."}
             </span>
           )}{" "}
-          {!full && <HowButton onClick={onHowItWorks} className="sm:hidden" />}
+          <HowButton onClick={onHowItWorks} className="sm:hidden" />
         </p>
-        <p className={cn("text-meta text-gray", !full && "max-sm:hidden")}>
+        <p className="text-meta text-gray max-sm:hidden">
           I read all {countText(tickets)} tickets from {monthDay(meta.history.first)} to {dayText(meta.history.last)}.{" "}
           <HowButton onClick={onHowItWorks} />
         </p>

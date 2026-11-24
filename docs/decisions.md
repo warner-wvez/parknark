@@ -301,3 +301,15 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   over the opening screen; green and blue text on glass over the map use Notion's green-700 and the
   deeper blue (3.8 and 4.1:1 before); the banner's frost is whiter. The purple tile is kept as
   Warner's pick though impeccable flags purple gradients. Report: reports/impeccable/.
+- **Each tile answers one question with one focus (Warner's ask, 2026-11-24):** every opening tile
+  is laid out like React Bits' Magic Bento (small label, one focus filling the middle, a short title
+  below), and the focus is what a person's eye should land on first: the city line's two figures
+  (fines and tickets), the search field, the hours chart, the fines figure, the ticket's name, and
+  the block's address. Figures and words size themselves to fill their box. Phones stack the tiles
+  in one column so no label or figure gets cut. Measured: the content uses 77 to 97 percent of each
+  tile's inside; what is left is line spacing and the 44 px tap rows.
+- **Charts read point by point:** the city line's daily fines and the hours bars show the reading
+  for a day or an hour on hover, touch, or the arrow keys. The tile's link now lies over the tile
+  (one link per tile, as before), with a chart above it, so pointing at a chart reads it and the
+  rest of the tile still opens.
+- **React Bits Pro not used:** it is paid ($129 one time for the components). Waiting on Warner.
