@@ -1,0 +1,107 @@
+"use client";
+
+/**
+ * The Data page: one range picker on top scopes every number below it (the last 7 or 30 days in
+ * the files, or all of them): how much was written (totals and a daily line), what for (ranked
+ * bars), when (a week heatmap), and where (the busiest blocks). The bento tiles
+ * on the home screen link to each section by its id, and can pick the range with ?range=.
+ */
+import { useState, useSyncExternalStore } from "react";
+import { ChoiceGroup } from "@/features/shared/components/ui/choice-group";
+import { countText, dayText, monthDay } from "@/features/shared/lib/format";
+import type { Meta, RangeKey, StatsFile } from "@/features/shared/types/published";
+import { DailyLine } from "@/features/shared/components/charts/daily-line";
+import { rangeDays, rangeLabel, totals, typeTotals, weekHours } from "../lib/range";
+import { BusiestBlocks } from "./busiest-blocks";
+import { MoneyTiles } from "./money-tiles";
+import { TypeBars } from "./type-bars";
+import { WeekHeatmap } from "./week-heatmap";
+
+function subscribeNever() {
+  return () => undefined;
+}
+
+function rangeFromUrl(): RangeKey | null {
+  const value = new URLSearchParams(window.location.search).get("range");
+  return value === "7" || value === "30" || value === "all" ? value : null;
+}
+
+function Heading({ id, children }: { id: string; children: string }) {
+  return (
+    // Room for the sticky range picker when a link from the home screen jumps here.
+    <h2 id={id} className="scroll-mt-24 text-title font-bold text-ink">
+      {children}
+    </h2>
+  );
+}
+
+export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
+  const fromUrl = useSyncExternalStore(subscribeNever, rangeFromUrl, () => null);
+  const [picked, setPicked] = useState<RangeKey | null>(null);
+  const offered = (["7", "30", "all"] as RangeKey[]).filter((r) => r === "all" || stats.days.length >= Number(r));
+  const range = picked ?? (fromUrl && offered.includes(fromUrl) ? fromUrl : offered[0]);
+
+  // About a hundred days of numbers: cheap enough to add up on every render.
+  const days = rangeDays(stats, range);
+  const sum = totals(days);
+  const types = typeTotals(days, meta);
+  const week = weekHours(days, meta);
+  const label = rangeLabel(range, meta);
+  // "since Aug 8" or "last 7 days" mid-sentence: only the first letter drops to lowercase.
+  const inSentence = label.charAt(0).toLowerCase() + label.slice(1);
+
+  const pick = (next: RangeKey) => {
+    setPicked(next);
+    window.history.replaceState(null, "", `?range=${next}${window.location.hash}`);
+  };
+
+  return (
+    <main className="h-dvh overflow-y-auto bg-white">
+      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10 px-4 pt-10 pb-40">
+        <header className="flex flex-col gap-2">
+          <h1 className="text-title font-bold text-ink">Chicago&rsquo;s parking tickets</h1>
+          <p className="text-body text-gray">
+            From all {countText(stats.days.reduce((n, d) => n + d.tickets, 0))} tickets written from{" "}
+            {monthDay(meta.history.first)} to {dayText(meta.history.last)}. Fines are as written on the ticket, not
+            money collected.
+          </p>
+        </header>
+
+        <div className="sticky top-0 z-10 -mx-4 bg-white/95 px-4 py-2 sm:w-fit">
+          <ChoiceGroup
+            label="Time range"
+            options={offered.map((r) => ({ value: r, label: rangeLabel(r, meta) }))}
+            value={range}
+            onChange={pick}
+          />
+        </div>
+
+        <section className="flex flex-col gap-4">
+          <Heading id="money">How much was written</Heading>
+          <MoneyTiles totals={sum} />
+          <h3 className="text-row font-semibold text-ink">Fines written each day</h3>
+          <DailyLine points={days} label={`Fines written each day, ${inSentence}`} />
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <Heading id="what-for">What people were ticketed for</Heading>
+          <TypeBars types={types} total={sum.tickets} />
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <Heading id="when">When officers write tickets</Heading>
+          <p className="text-meta text-gray">
+            Tickets in each hour on an average day, {inSentence}, city holidays left out. Darker means more.
+          </p>
+          <WeekHeatmap grid={week.grid} days={week.days} label={`Tickets in each hour of each day of the week, ${inSentence}`} />
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <Heading id="where">The busiest blocks</Heading>
+          <p className="text-meta text-gray">Most tickets, {inSentence}. Each opens its own chance on the map.</p>
+          <BusiestBlocks blocks={stats.blocks[range] ?? []} />
+        </section>
+      </div>
+    </main>
+  );
+}

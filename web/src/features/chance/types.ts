@@ -1,29 +1,7 @@
-/** The files the Python pipeline publishes to out/. */
+/** The files the Python pipeline publishes to out/, as the map page reads them. */
+import type { DayGroup } from "@/features/shared/types/published";
 
-export type Meta = {
-  history: { first: string; last: string };
-  holidays: string[];
-  sweeping_months: number[];
-  sweeping_types: string[];
-  m: number;
-  distance_m: number;
-  min_block_tickets: number;
-  step_minutes: number;
-  min_minutes: number;
-  quick_minutes: number[];
-  types: string[];
-  /** The block the home screen opens on. */
-  example: string;
-  /** Blocks Python publishes check cards for, to compare the app's math against. */
-  parity_blocks: string[];
-  cells: { size_m: number; reference_lat: number };
-  /** How many nearby blocks the card lists. */
-  nearby_ranked: number;
-  /** A nearby block within this many points of the user's block counts as about the same. */
-  same_points: number;
-  quiet: { grid_minutes: number; first_start: number; last_start: number; min_starts: number; busiest_minutes: number };
-  city: CityTotals;
-};
+export type { CityTotals, CityWindow, DayGroup, Meta } from "@/features/shared/types/published";
 
 /** One square of the city: every block whose center falls in it. */
 export type CellFile = { blocks: Record<string, CellBlock> };
@@ -41,16 +19,6 @@ export type StreetIndex = Record<string, Record<string, [number, number]>>;
 
 /** hits[i][j]: busy (block, day) pairs with a ticket from start i * step for (j + 1) * step minutes. */
 export type CitywideTable = { blocks: number; hits: number[][] };
-
-/** Tickets and fines written across the city over the last `days` days in the files. */
-export type CityWindow = { days: number; first: string; last: string; tickets: number; fines: number };
-
-/** Every ticket in the files, the last 1, 3, and 7 days, and the usual tickets per hour of day. */
-export type CityTotals = {
-  tickets: number;
-  windows: CityWindow[];
-  hourly: Record<DayGroup, { in_season: number[]; out_of_season: number[] }>;
-};
 
 /** [day offset from history.first, minute after midnight, type index, address index, lat, lng] */
 export type BlockTicket = [number, number, number, number, number | null, number | null];
@@ -73,7 +41,6 @@ export type BlockFile = {
   neighbors: Neighbor[];
 };
 
-export type DayGroup = "weekday" | "saturday" | "sunday";
 
 export type Chance = {
   group: DayGroup;

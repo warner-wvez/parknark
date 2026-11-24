@@ -21,9 +21,16 @@ const FROST = {
  * `still` drops the bending filter while the glass moves or resizes: it is an SVG filter, which
  * the browser redraws on the main thread every frame, and the move stutters with it on.
  */
-type Props = { children: ReactNode; className?: string; frost?: keyof typeof FROST; still?: boolean };
+type Props = {
+  children: ReactNode;
+  className?: string;
+  /** Classes for the layer that holds the children (h-full to fill a grid cell, say). */
+  innerClassName?: string;
+  frost?: keyof typeof FROST;
+  still?: boolean;
+};
 
-export function GlassEffect({ children, className, frost = "light", still = false }: Props) {
+export function GlassEffect({ children, className, innerClassName, frost = "light", still = false }: Props) {
   return (
     <div
       className={cn(
@@ -46,7 +53,7 @@ export function GlassEffect({ children, className, frost = "light", still = fals
           boxShadow: "inset 2px 2px 1px 0 rgba(255, 255, 255, 0.5), inset -1px -1px 1px 1px rgba(255, 255, 255, 0.5)",
         }}
       />
-      <div className="relative z-30">{children}</div>
+      <div className={cn("relative z-30", innerClassName)}>{children}</div>
     </div>
   );
 }

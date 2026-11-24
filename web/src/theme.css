@@ -35,6 +35,12 @@
   /* Nearby blocks (Warner's pick: red, yellow, green), from Notion's own scale: red-600 and
      yellow-500 (the reference's tertiary color). Used for dots, never for text: yellow on white
      is too light to read. */
+  /* Notion's blue scale, light to dark, for the Data page's heatmap (more tickets = darker).
+     Its 200 is --color-surface, 600 is --color-blue, 700 is --color-blue-deep. */
+  --color-blue-100: #f2f9ff;
+  --color-blue-300: #93cdfe;
+  --color-blue-400: #62aef0;
+  --color-blue-800: #00396b;
   --color-red: #e32d14;
   --color-yellow: #ffb110;
 

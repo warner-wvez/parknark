@@ -3,40 +3,50 @@
  * server. The page gets the settings and the example block ready-made, so the first screen
  * shows a percent without waiting on the browser.
  */
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { cacheLife } from "next/cache";
+import { readOut, readOutIfAny } from "@/lib/out";
 import { assembleBlock, cellsAround } from "../lib/cells";
+import type { StatsFile } from "@/features/shared/types/published";
 import type { BlockFile, CellFile, Meta, StreetIndex } from "../types";
 
-const OUT = path.join(process.cwd(), "..", "out");
-
-async function readJson<T>(name: string): Promise<T> {
-  return JSON.parse(await readFile(path.join(OUT, name), "utf8")) as T;
-}
-
-async function readCell(name: string): Promise<CellFile | null> {
-  try {
-    return await readJson<CellFile>(`park/cells/${name}.json`);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
-}
+const readCell = (name: string) => readOutIfAny<CellFile>(`park/cells/${name}.json`);
 
 export async function loadMeta(): Promise<Meta> {
   "use cache";
   cacheLife("hours");
-  return readJson<Meta>("meta.json");
+  return readOut<Meta>("meta.json");
 }
 
 export async function loadExample(meta: Meta): Promise<BlockFile> {
   "use cache";
   cacheLife("hours");
   const [hundred, ...street] = meta.example.split(" ");
-  const streets = await readJson<StreetIndex>("park/streets.json");
+  const streets = await readOut<StreetIndex>("park/streets.json");
   const center = streets[street.join(" ")]?.[hundred];
   if (!center) throw new Error(`example block ${meta.example} is not in the street index`);
   const cells = (await Promise.all(cellsAround(center, meta).map(readCell))).filter((c): c is CellFile => c !== null);
   return assembleBlock(meta.example, center, cells, meta);
+}
+
+/** The opening screen's tiles: the most common ticket and the busiest block since the history starts. */
+export type Highlights = {
+  mostCommon: { type: string; tickets: number; share: number };
+  busiest: { block: string; tickets: number; center: [number, number] };
+  /** Fines written on each of the last 30 days in the files, oldest first, for the hero's sparkline. */
+  daily: { day: string; fines: number }[];
+};
+
+export async function loadHighlights(meta: Meta): Promise<Highlights> {
+  "use cache";
+  cacheLife("hours");
+  const stats = await readOut<StatsFile>("stats.json");
+  const byType = new Map<number, number>();
+  for (const day of stats.days) for (const [type, tickets] of day.types) byType.set(type, (byType.get(type) ?? 0) + tickets);
+  const [type, tickets] = [...byType.entries()].sort((a, b) => b[1] - a[1])[0];
+  const [block, blockTickets, , lat, lng] = stats.blocks.all![0];
+  return {
+    mostCommon: { type: meta.types[type], tickets, share: tickets / meta.city.tickets },
+    busiest: { block, tickets: blockTickets, center: [lat, lng] },
+    daily: stats.days.slice(-30).map((d) => ({ day: d.day, fines: d.fines })),
+  };
 }

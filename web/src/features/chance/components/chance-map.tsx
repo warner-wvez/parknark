@@ -4,10 +4,12 @@
  * The home screen: the Illinois map with the search and card panel over it. Holds the card's
  * state, works out the numbers once, and hands each part only what it shows.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
-import { X } from "@phosphor-icons/react";
+import { ArrowRight, X } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
+import { Sparkline } from "@/features/shared/components/charts/sparkline";
 import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
 import { cn } from "@/lib/cn";
 import { useParkDataContext } from "../context/park-data";
@@ -19,11 +21,12 @@ import { useNearby } from "../hooks/use-nearby";
 import { useUrlState } from "../hooks/use-url-state";
 import { useChance } from "../hooks/use-chance";
 import { hasBusyNeighbor, isoOfOffset } from "../lib/chance";
-import { addressLabel, clockText, dayText, ticketName } from "../lib/format";
+import { addressLabel, clockText, dayText, monthDay, ticketName } from "../lib/format";
 import { ChanceCard } from "./chance-card";
 import { shadeOf } from "./nearby-row";
 import { CityHeadline } from "./city-headline";
 import { HowItWorks } from "./how-it-works";
+import { OpeningTiles } from "./opening-tiles";
 import { SearchBox } from "./search-box";
 import { StartHint } from "./start-hint";
 import { TicketMap, type MapPoint, type ShadedPoint } from "./ticket-map";
@@ -32,9 +35,18 @@ const DEFAULT_STAY = 60;
 const NO_POINTS: MapPoint[] = [];
 const MOVE_MS = 550;
 const MOVE_EASE = [0.22, 1, 0.36, 1] as const;
+const FADE_MS = 150;
+
+function subscribeNever() {
+  return () => undefined;
+}
+
+function hasSpotInUrl(): boolean {
+  return new URLSearchParams(window.location.search).has("at");
+}
 
 export function ChanceMap() {
-  const { meta, example, mapKey } = useParkDataContext();
+  const { meta, example, highlights, mapKey } = useParkDataContext();
   const exampleSpot = useExampleSpot(example);
   const [state, dispatch] = useCardState(DEFAULT_STAY, exampleSpot);
   const limits = useMemo(() => ({ min: meta.min_minutes, step: meta.step_minutes }), [meta]);
@@ -43,27 +55,40 @@ export function ChanceMap() {
   const now = useChicagoNow(meta.step_minutes);
   const panelRef = useRef<HTMLElement>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
-  // The city line opens as its own screen; nothing else shows until it is closed.
-  const [introOpen, setIntroOpen] = useState(true);
+  const introRef = useRef<HTMLDivElement>(null);
+  // The app opens on its own screen (the city line and the tiles); nothing else shows until it is
+  // closed. A link to a spot (?at=, from a shared link or the Data page) goes straight to its card.
+  const deepLink = useSyncExternalStore(subscribeNever, hasSpotInUrl, () => false);
+  const [closedByUser, setClosedByUser] = useState(false);
+  const introOpen = !closedByUser && !deepLink;
+  const reduceMotion = useReducedMotion();
   // While the box moves into the corner, the map and the glass's bending filter hold still, so
   // the move has the main thread to itself. Then the map moves to the block.
   const [moving, setMoving] = useState(false);
   const [settled, setSettled] = useState(false);
+  // Closing runs in two steps: the tiles fade out in place, then the city line moves into the
+  // corner. Fading them while the grid turns into the banner would throw them around mid-fade.
+  const [closing, setClosing] = useState(false);
   const close = () => {
-    setIntroOpen(false);
-    setMoving(true);
+    if (closing || closedByUser) return;
+    const fade = reduceMotion ? 0 : FADE_MS;
+    setClosing(true);
     window.setTimeout(() => {
-      setMoving(false);
-      setSettled(true);
-    }, MOVE_MS + 50);
+      setClosedByUser(true);
+      setMoving(true);
+      window.setTimeout(() => {
+        setMoving(false);
+        setSettled(true);
+      }, MOVE_MS + 50);
+    }, fade);
   };
-  const reduceMotion = useReducedMotion();
+  const closeOnEscape = useEffectEvent(() => close());
   useEffect(() => {
     if (!introOpen) return;
-    bannerRef.current?.focus();
+    introRef.current?.focus();
     // Escape closes the top box only: with "How does this work?" open, it closes that first.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !document.querySelector("dialog[open]")) close();
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) closeOnEscape();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -107,6 +132,15 @@ export function ChanceMap() {
   );
 
   const pick = (spot: NonNullable<typeof state.spot>) => dispatch({ type: "pick", spot });
+  const checkSpot = () => {
+    close();
+    window.setTimeout(() => document.querySelector<HTMLInputElement>("input[type=search]")?.focus(), MOVE_MS + 100);
+  };
+  const openBusiestBlock = () => {
+    const { block, center } = highlights.busiest;
+    close();
+    pick({ kind: "place", block, center, label: block });
+  };
 
   return (
     <main className="relative h-dvh w-full overflow-hidden" data-intro={introOpen ? "open" : undefined}>
@@ -116,13 +150,30 @@ export function ChanceMap() {
         hangs under the banner on the left, and the banner stops short of the zoom buttons.
       */}
       <div
+        ref={introRef}
+        role={introOpen ? "dialog" : undefined}
+        aria-modal={introOpen ? true : undefined}
+        aria-label={introOpen ? "ParkNark" : undefined}
+        tabIndex={introOpen ? -1 : undefined}
         className={cn(
-          "pointer-events-none absolute z-10 flex flex-col",
+          "pointer-events-none absolute z-10 outline-none",
           introOpen
-            ? "inset-0 items-center justify-center p-4"
-            : "inset-x-2 top-2 bottom-[112px] gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
+            ? "inset-0 m-auto grid h-fit max-h-full w-full max-w-[960px] auto-rows-[minmax(132px,auto)] grid-cols-2 gap-3 overflow-y-auto p-4 sm:grid-cols-3"
+            : "inset-x-2 top-2 bottom-[112px] flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
         )}
       >
+        {introOpen && (
+          <div className={cn("pointer-events-auto col-span-full flex min-h-0 items-center justify-end transition-opacity", closing && "opacity-0")}>
+            <button
+              type="button"
+              aria-label="Close and see the map"
+              onClick={close}
+              className="grid size-11 place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-blue"
+            >
+              <X size={18} weight="bold" aria-hidden />
+            </button>
+          </div>
+        )}
         {/*
           One element for both places: centered as the opening screen, then, once closed, it
           moves and reshapes into the banner over the search. Staying the same element keeps
@@ -132,28 +183,35 @@ export function ChanceMap() {
           ref={bannerRef}
           layout
           transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}
-          role={introOpen ? "dialog" : undefined}
-          aria-modal={introOpen ? true : undefined}
-          aria-label={introOpen ? "ParkNark" : undefined}
-          tabIndex={introOpen ? -1 : undefined}
-          className={cn("pointer-events-auto shrink-0 outline-none", introOpen ? "w-full max-w-[520px]" : "sm:self-start")}
+          className={cn("pointer-events-auto shrink-0", introOpen ? "col-span-2 sm:row-span-2" : "sm:self-start")}
         >
-          <GlassEffect frost="text" still={moving} className={cn("flex-col rounded-md font-normal", introOpen ? "px-6 py-5" : "px-4 py-3")}>
+          <GlassEffect
+            frost="text"
+            still={moving}
+            className={cn("flex-col rounded-md font-normal", introOpen ? "h-full px-6 py-5" : "px-4 py-3")}
+            innerClassName={introOpen ? "flex h-full flex-col justify-between gap-4" : undefined}
+          >
             <motion.div layout="position" transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}>
               <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} full={introOpen} />
             </motion.div>
             {introOpen && (
-              <button
-                type="button"
-                aria-label="Close and see the map"
-                onClick={close}
-                className="absolute -top-2 -right-3 grid size-11 place-items-center rounded-sm text-gray focus-visible:outline-2 focus-visible:outline-blue"
+              <Sparkline
+                values={highlights.daily.map((d) => d.fines)}
+                caption={`Fines written each day, ${monthDay(highlights.daily[0].day)} to ${monthDay(highlights.daily.at(-1)!.day)}.`}
+              />
+            )}
+            {introOpen && (
+              <Link
+                href="/data#money"
+                className="inline-flex min-h-11 items-center gap-1 self-start text-ctl font-semibold text-blue focus-visible:outline-2 focus-visible:outline-blue"
               >
-                <X size={18} weight="bold" aria-hidden />
-              </button>
+                See where the money comes from
+                <ArrowRight size={14} weight="bold" aria-hidden />
+              </Link>
             )}
           </GlassEffect>
         </motion.div>
+        <OpeningTiles open={introOpen && !closing} now={now} still={moving} onCheckSpot={checkSpot} onBusiestBlock={openBusiestBlock} />
         {!introOpen && (
           <motion.aside
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
@@ -189,7 +247,7 @@ export function ChanceMap() {
         )}
       </div>
       {/* After the panel, so the keyboard reaches the search and the card before the map. */}
-      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={settled ? points : NO_POINTS} nearby={nearbyPoints} panelRef={panelRef} bannerRef={bannerRef} />
+      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={settled || deepLink ? points : NO_POINTS} nearby={nearbyPoints} panelRef={panelRef} bannerRef={bannerRef} />
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>
   );

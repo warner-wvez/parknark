@@ -1,4 +1,5 @@
 /** Words and numbers for the line about the whole city. */
+import { countText } from "@/features/shared/lib/format";
 import { dayGroup } from "./chance";
 import type { CityWindow, Meta } from "../types";
 
@@ -7,13 +8,7 @@ export function windowLabel(window: CityWindow): string {
   return `in the last ${window.days} days`;
 }
 
-export function dollarsText(amount: number): string {
-  return `$${Math.round(amount).toLocaleString("en-US")}`;
-}
-
-export function countText(count: number): string {
-  return count.toLocaleString("en-US");
-}
+export { countText, dollarsText } from "@/features/shared/lib/format";
 
 /** "about 960", "about 45", or null when officers usually write fewer than one an hour. */
 export function aboutText(rate: number): string | null {

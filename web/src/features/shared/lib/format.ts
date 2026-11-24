@@ -1,6 +1,6 @@
-/** Words and numbers as the card shows them: plain enough for a 5th grader. */
-import { PLAIN_TICKET_NAMES } from "../ticket-names";
-import type { DayGroup } from "../types";
+/** Words and numbers as the app shows them: plain enough for a 5th grader. Used by every feature. */
+import { PLAIN_TICKET_NAMES } from "./ticket-names";
+import type { DayGroup } from "../types/published";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -78,4 +78,12 @@ export function addressLabel(text: string): string {
     .split(" ")
     .map((w) => (/^[nsew]$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(" ");
+}
+
+export function dollarsText(amount: number): string {
+  return `$${Math.round(amount).toLocaleString("en-US")}`;
+}
+
+export function countText(count: number): string {
+  return count.toLocaleString("en-US");
 }

@@ -258,3 +258,28 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   on the main thread) froze the move for most of its 0.55 seconds. The map now waits until the
   move ends, and the bending filter is off during it; the move runs at about 50 frames a second
   even in a browser with no graphics card.
+
+## 2026-11-24: the opening bento and the Data page
+
+- **Opening screen as a bento grid (Warner's ask):** the city line is the hero tile, ringed by
+  tiles for the journeys people come with. About to park: "Will you get a ticket? Check your
+  spot" (closes the screen into the search) and the busiest block (closes onto its card).
+  Curious about the city: fines since Aug 8, the most common ticket, and the busiest and quietest
+  hours, each linking to its section of the Data page. The layout follows 21st.dev's FeatureBento;
+  the tiles wear the app's liquid glass and Phosphor icons instead of its gradients and lucide.
+  Before the repo goes public, confirm the 21st.dev terms for this layout too (open point 6).
+- **Closing:** the tiles fade first (0.15 s), then the hero moves into the corner banner, so the
+  tiles never jump while the grid becomes the banner. A link straight to a spot (?at=, from a
+  shared link or the Data page) skips the opening screen.
+- **The hero's trend line:** fines written each day over the last 30 days, a sparkline under the
+  city line, so the hero has no empty middle.
+- **Data page (Warner's picks):** one range picker on top (last 7 days, last 30 days, since Aug 8)
+  scopes every number below it, as the chart guide requires. How much: four totals plus a line of
+  fines per day, with a crosshair and a table. What for: ranked bars (more than 6 types, so bars,
+  never a pie). When: a week heatmap, Monday to Sunday by hour, one hue light to dark from
+  Notion's blue scale (100 to 800), with a hover readout, arrow keys, a legend, and a table.
+  Where: the busiest blocks as a ranked list, each opening its card.
+- **The stats file:** `out/stats.json` (about 65 KB) holds every day's tickets and fines by type
+  and by hour, and the busiest blocks for each range, so the page can sum any range it offers.
+- **Shared code:** the published-file types, the wording helpers, the plain ticket names, and the
+  glass moved to `features/shared/`; `src/lib/out.ts` reads out/ for every loader.
