@@ -53,6 +53,8 @@ def make_project(tmp_path, **source_options):
         'base_url = "https://warner-wvez.github.io/Ora/chicago-officers"',
         f'base_url = "{source.as_uri()}"',
     )
+    start = settings.index("[parity]")
+    settings = settings[:start] + '[parity]\nblocks = ["200 E OHIO ST"]\n' + settings[settings.index("]", settings.index("blocks = [", start)) + 1:]
     project = tmp_path / "project"
     project.mkdir()
     (project / "settings.toml").write_text(settings)
@@ -68,7 +70,15 @@ def run_all(project):
     )
 
 
-def test_one_command_publishes_the_block_the_app_reads(tmp_path):
+def blocks_in_cells(project):
+    """Every block in the published squares, by name."""
+    found = {}
+    for cell in (project / "out" / "park" / "cells").glob("*.json"):
+        found.update(json.loads(cell.read_text())["blocks"])
+    return found
+
+
+def test_one_command_publishes_every_block_in_squares_the_app_reads(tmp_path):
     project, _ = make_project(tmp_path)
     run = run_all(project)
     assert run.returncode == 0, run.stderr
@@ -76,14 +86,34 @@ def test_one_command_publishes_the_block_the_app_reads(tmp_path):
     meta = json.loads((project / "out" / "meta.json").read_text())
     assert meta["history"] == {"first": "2026-08-08", "last": "2026-08-21"}
     assert meta["types"] == TYPES
-    assert meta["blocks"] == ["200 E OHIO ST"]
+    assert meta["example"] == "200 E OHIO ST"
+    assert meta["cells"] == {"size_m": 320, "reference_lat": 41.88}
 
-    block = json.loads((project / "out" / "blocks" / "200-e-ohio-st.json").read_text())
-    assert block["block"] == "200 E OHIO ST"
-    # 14 days, 3 tickets a day on the block once "212 EOHIO ST" is repaired.
-    assert len(block["tickets"]) == 42
-    assert sorted(block["addresses"]) == ["204 E OHIO ST", "212 EOHIO ST"]
-    assert [n["block"] for n in block["neighbors"]] == ["300 E OHIO ST"]
+    blocks = blocks_in_cells(project)
+    assert sorted(blocks) == ["200 E OHIO ST", "300 E OHIO ST"]
+    ohio = blocks["200 E OHIO ST"]
+    # 14 days, 3 tickets a day on the block once "212 EOHIO ST" is repaired; each ticket is
+    # [day, minute, type, address], and each address carries its own map point.
+    assert len(ohio["tickets"]) == 42
+    assert all(len(row) == 4 for row in ohio["tickets"])
+    assert sorted(ohio["addresses"]) == [["204 E OHIO ST", 41.8925, -87.6232], ["212 EOHIO ST", 41.893, -87.623]]
+
+    streets = json.loads((project / "out" / "park" / "streets.json").read_text())
+    assert sorted(streets["E OHIO ST"]) == ["200", "300"]
+
+
+def test_citywide_counts_are_published_for_every_day_group_and_season(tmp_path):
+    project, _ = make_project(tmp_path)
+    assert run_all(project).returncode == 0
+    for group in ("weekday", "saturday", "sunday"):
+        for season in ("in", "out"):
+            table = json.loads((project / "out" / "park" / "citywide" / f"{group}-{season}.json").read_text())
+            assert len(table["hits"]) == 144 and all(len(row) == 144 for row in table["hits"])
+    weekday = json.loads((project / "out" / "park" / "citywide" / "weekday-in.json").read_text())
+    # Both blocks are busy enough on weekdays (min 10 tickets). From 10:00 for an hour, the Ohio
+    # block has a ticket on all 10 weekdays (10:15) and the 300 block too (10:20).
+    assert weekday["blocks"] == 2
+    assert weekday["hits"][60][5] == 20
 
 
 def test_published_check_cards_carry_their_counts_and_a_percent_from_0_to_100(tmp_path):
@@ -132,8 +162,7 @@ def test_raw_files_are_kept_as_downloaded_and_every_version_is_fingerprinted(tmp
     newest = hashlib.sha256(changed.read_bytes()).hexdigest()
     assert newest in report
     # The newest version is the one used: 2 tickets on the last day instead of 3.
-    block = json.loads((project / "out" / "blocks" / "200-e-ohio-st.json").read_text())
-    assert len(block["tickets"]) == 41
+    assert len(blocks_in_cells(project)["200 E OHIO ST"]["tickets"]) == 41
 
 
 def test_city_totals_count_every_ticket_and_its_fine_over_the_last_7_and_30_days(tmp_path):

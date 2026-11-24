@@ -8,10 +8,12 @@ import { useMemo, useRef, useState } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { useParkDataContext } from "../context/park-data";
 import { useCardState } from "../hooks/use-card-state";
-import { useExampleSpots } from "../hooks/use-example-spots";
+import { useBlock } from "../hooks/use-block";
+import { useCitywide } from "../hooks/use-citywide";
+import { useExampleSpot } from "../hooks/use-example-spot";
 import { useUrlState } from "../hooks/use-url-state";
 import { useChance } from "../hooks/use-chance";
-import { isoOfOffset } from "../lib/chance";
+import { hasBusyNeighbor, isoOfOffset } from "../lib/chance";
 import { clockText, dayText, ticketName } from "../lib/format";
 import { ChanceCard } from "./chance-card";
 import { CityHeadline } from "./city-headline";
@@ -23,19 +25,23 @@ import { TicketMap, type MapPoint } from "./ticket-map";
 const DEFAULT_STAY = 60;
 
 export function ChanceMap() {
-  const { meta, blocks, mapKey } = useParkDataContext();
-  const examples = useExampleSpots(blocks);
-  const [state, dispatch] = useCardState(DEFAULT_STAY, examples[0] ?? null);
+  const { meta, example, mapKey } = useParkDataContext();
+  const exampleSpot = useExampleSpot(example);
+  const [state, dispatch] = useCardState(DEFAULT_STAY, exampleSpot);
   const limits = useMemo(() => ({ min: meta.min_minutes, step: meta.step_minutes }), [meta]);
-  useUrlState(state, dispatch, blocks, DEFAULT_STAY, limits);
+  useUrlState(state, dispatch, DEFAULT_STAY, limits);
   const [howOpen, setHowOpen] = useState(false);
   const now = useChicagoNow(meta.step_minutes);
   const panelRef = useRef<HTMLElement>(null);
 
   const day = state.when.mode === "now" ? (now?.day ?? null) : state.when.day;
   const start = state.when.mode === "now" ? (now?.minute ?? null) : state.when.start;
-  const block = state.spot ? blocks[state.spot.blockIndex] : null;
-  const result = useChance(meta, block, state.spot?.addressIndex ?? null, day, start, state.stay);
+  const blockState = useBlock(state.spot, meta, example);
+  const block = blockState?.status === "ready" ? blockState.block : null;
+  const addressIndex = block && state.spot?.kind === "address" ? block.addresses.indexOf(state.spot.label) : -1;
+  const lonely = block !== null && day !== null && !hasBusyNeighbor(meta, block, day);
+  const citywide = useCitywide(meta, day, lonely);
+  const result = useChance(meta, block, addressIndex >= 0 ? addressIndex : null, day, start, state.stay, citywide);
 
   const points = useMemo<MapPoint[]>(
     () =>
@@ -64,6 +70,7 @@ export function ChanceMap() {
           {state.spot ? (
             <ChanceCard
               spot={state.spot}
+              blockState={blockState}
               example={state.example}
               result={result}
               when={state.when}
@@ -78,7 +85,7 @@ export function ChanceMap() {
         </div>
       </aside>
       {/* After the panel, so the keyboard reaches the search and the card before the map. */}
-      <TicketMap mapKey={mapKey} focus={block?.center ?? null} points={points} panelRef={panelRef} />
+      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={points} panelRef={panelRef} />
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>
   );

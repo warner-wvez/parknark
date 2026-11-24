@@ -50,6 +50,26 @@ min_cases = 100
 # "These are quiet ticketing hours" must be right this share of the time.
 quiet_hours_right = 0.9
 
-[thin_path]
-# The one block the first build publishes, before every block is widened in.
+[example]
+# The spot the home screen opens on, before the visitor searches.
 block = "200 E OHIO ST"
+
+[cells]
+# Every block's tickets are published in squares this many meters wide. A square at least as wide
+# as the nearby distance means the 3 x 3 squares around a block hold all of its neighbors.
+size_m = 320
+# East-west meters per degree are taken at this latitude (the middle of Chicago) for the squares.
+reference_lat = 41.88
+
+[parity]
+# Blocks whose numbers Python publishes as check cards, so the app's own math can be compared
+# against them: the example, the city's busiest block, two quiet residential blocks, one with
+# little history, and one with no busy block within the nearby distance.
+blocks = [
+  "200 E OHIO ST",
+  "0 W RANDOLPH ST",
+  "2500 N ORCHARD ST",
+  "2300 N SPRINGFIELD AVE",
+  "6600 W ADDISON ST",
+  "2700 W OGDEN AVE",
+]

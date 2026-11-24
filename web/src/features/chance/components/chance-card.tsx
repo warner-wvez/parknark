@@ -8,6 +8,7 @@
 import { X } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useParkDataContext } from "../context/park-data";
+import type { BlockState } from "../hooks/use-block";
 import type { CardAction, When } from "../hooks/use-card-state";
 import type { ChanceResult } from "../hooks/use-chance";
 import { isoOfOffset } from "../lib/chance";
@@ -22,6 +23,7 @@ import { WhenControls } from "./when-controls";
 
 type Props = {
   spot: Spot;
+  blockState: BlockState | null;
   example: boolean;
   result: ChanceResult | null;
   when: When;
@@ -31,16 +33,22 @@ type Props = {
   dispatch: (action: CardAction) => void;
 };
 
-export function ChanceCard({ spot, example, result, when, day, start, stay, dispatch }: Props) {
-  const { meta, blocks } = useParkDataContext();
-  const block = blocks[spot.blockIndex];
+export function ChanceCard({ spot, blockState, example, result, when, day, start, stay, dispatch }: Props) {
+  const { meta } = useParkDataContext();
+  const block = blockState?.status === "ready" ? blockState.block : null;
   const reduceMotion = useReducedMotion();
   const dateOf = (offset: number) => isoOfOffset(meta, offset);
-  const ready = result !== null && day !== null && start !== null;
+  const ready = result !== null && block !== null && day !== null && start !== null;
+  const waiting =
+    blockState?.status === "error"
+      ? "This block's tickets did not load. Try again in a moment."
+      : blockState?.status === "loading"
+        ? "Loading this block's tickets."
+        : "Finding the time in Chicago.";
 
   return (
     <motion.article
-      key={`${spot.blockIndex}-${spot.label}`}
+      key={`${spot.block}-${spot.label}`}
       initial={reduceMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18 }}
@@ -66,7 +74,7 @@ export function ChanceCard({ spot, example, result, when, day, start, stay, disp
         {ready ? (
           <PercentBlock chance={result.chance} start={start} stay={stay} />
         ) : (
-          <p className="text-body text-gray">Finding the time in Chicago.</p>
+          <p className="text-body text-gray">{waiting}</p>
         )}
         <StayPicker
           quick={meta.quick_minutes}

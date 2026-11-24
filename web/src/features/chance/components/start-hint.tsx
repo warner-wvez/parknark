@@ -1,14 +1,14 @@
 "use client";
 
-/** What the panel says before a spot is picked, with the ready address one tap away. */
+/** What the panel says when no spot is picked, with the example address one tap away. */
 import { useParkDataContext } from "../context/park-data";
-import { useExampleSpots } from "../hooks/use-example-spots";
+import { useExampleSpot } from "../hooks/use-example-spot";
 import { addressLabel } from "../lib/format";
 import type { Spot } from "../lib/search";
 
 export function StartHint({ onPick }: { onPick: (spot: Spot) => void }) {
-  const { blocks } = useParkDataContext();
-  const examples = useExampleSpots(blocks);
+  const { example } = useParkDataContext();
+  const examples = [useExampleSpot(example)];
 
   return (
     <div className="flex flex-col gap-2 text-body text-ink">
@@ -16,7 +16,7 @@ export function StartHint({ onPick }: { onPick: (spot: Spot) => void }) {
         Type where you plan to park. You&rsquo;ll see how often officers wrote tickets there, and the chance of one during
         your stay.
       </p>
-      <p className="text-meta text-gray">Ready in this build:</p>
+      <p className="text-meta text-gray">Or try:</p>
       <div className="flex flex-wrap gap-1">
         {examples.map((spot) => (
           <button

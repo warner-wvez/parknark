@@ -1,73 +1,54 @@
-/** Finds published blocks for a typed address or a place's map point. */
+/** Finds blocks for a typed address, from the street index every block is listed in. */
 import { hasSuffix, parseAddress, tidy } from "./address";
-import type { BlockFile } from "../types";
+import { blockCenter } from "./cells";
+import type { StreetIndex } from "../types";
 
 /** A spot the user picked: a street address, or a place name near a block. */
 export type Spot = {
   kind: "address" | "place";
-  blockIndex: number;
-  addressIndex: number | null;
+  block: string;
+  center: [number, number];
   label: string;
 };
 
+/** Streets that fit what was typed: the direction and the ending may be left off. */
+function matchingStreets(direction: string | null, street: string, streets: StreetIndex): string[] {
+  return Object.keys(streets).filter((key) => {
+    const parsed = parseAddress(`0 ${key}`);
+    if (!parsed) return false;
+    if (direction && parsed.direction !== direction) return false;
+    return parsed.street === street || (!hasSuffix(street) && parsed.street.startsWith(`${street} `));
+  });
+}
+
 /**
- * A typed address: its exact address when the ticket files hold it, otherwise its block.
- * Forgiving on purpose: a missing direction ("204 Ohio St") or a missing ending ("204 E Ohio")
- * matches any block that fits the rest.
+ * A typed address, on every street that fits it. Forgiving on purpose: a missing direction
+ * ("204 Ohio St") or a missing ending ("204 E Ohio") matches any street that fits the rest.
  */
-export function findAddress(query: string, blocks: BlockFile[]): Spot[] {
+export function findAddress(query: string, streets: StreetIndex): Spot[] {
   const typed = parseAddress(query);
   if (!typed) return [];
   const hundred = Math.floor(typed.number / 100) * 100;
+  return matchingStreets(typed.direction, typed.street, streets).flatMap((key) => {
+    const center = blockCenter(key, hundred, streets);
+    return center ? [{ kind: "address" as const, block: `${hundred} ${key}`, center, label: `${typed.number} ${key}` }] : [];
+  });
+}
+
+/** Addresses to offer while the street is still being typed ("204 E Oh" offers 204 E Ohio St). */
+export function suggestAddresses(query: string, streets: StreetIndex, limit = 5): Spot[] {
+  const match = tidy(query).match(/^(\d+) (.{2,})$/);
+  if (!match) return [];
+  const number = Number(match[1]);
+  const hundred = Math.floor(number / 100) * 100;
+  const typed = match[2];
   const spots: Spot[] = [];
-  blocks.forEach((b, blockIndex) => {
-    const block = parseAddress(b.block);
-    if (!block || block.number !== hundred) return;
-    if (typed.direction && typed.direction !== block.direction) return;
-    const sameStreet =
-      block.street === typed.street ||
-      (!hasSuffix(typed.street) && block.street.startsWith(`${typed.street} `));
-    if (!sameStreet) return;
-    const exact = [typed.number, block.direction, block.street].filter(Boolean).join(" ");
-    const addressIndex = b.addresses.indexOf(exact);
-    spots.push({ kind: "address", blockIndex, addressIndex: addressIndex >= 0 ? addressIndex : null, label: exact });
-  });
+  for (const key of Object.keys(streets)) {
+    if (spots.length >= limit) break;
+    const name = key.replace(/^[NSEW] /, "");
+    if (!key.startsWith(typed) && !name.startsWith(typed)) continue;
+    const center = blockCenter(key, hundred, streets);
+    if (center) spots.push({ kind: "address", block: `${hundred} ${key}`, center, label: `${number} ${key}` });
+  }
   return spots;
-}
-
-/** Published addresses that start with what has been typed so far, for suggestions. */
-export function suggestAddresses(query: string, blocks: BlockFile[], limit = 5): Spot[] {
-  const typed = tidy(query);
-  if (typed.length < 2) return [];
-  const spots: Spot[] = [];
-  blocks.forEach((b, blockIndex) => {
-    b.addresses.forEach((address, addressIndex) => {
-      if (address.startsWith(typed) && spots.length < limit) {
-        spots.push({ kind: "address", blockIndex, addressIndex, label: address });
-      }
-    });
-  });
-  return spots;
-}
-
-const METERS_PER_DEGREE = 111_320;
-
-export function metersBetween(a: [number, number], b: [number, number]): number {
-  const dlat = a[0] - b[0];
-  const dlng = (a[1] - b[1]) * Math.cos((a[0] * Math.PI) / 180);
-  return METERS_PER_DEGREE * Math.sqrt(dlat * dlat + dlng * dlng);
-}
-
-/** The nearest published block to a place, if one is within reach. */
-export function nearestBlock(point: [number, number], blocks: BlockFile[], maxMeters: number): number | null {
-  let best: number | null = null;
-  let bestMeters = Infinity;
-  blocks.forEach((b, i) => {
-    const meters = metersBetween(point, b.center);
-    if (meters <= maxMeters && meters < bestMeters) {
-      best = i;
-      bestMeters = meters;
-    }
-  });
-  return best;
 }

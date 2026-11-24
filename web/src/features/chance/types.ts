@@ -12,9 +12,30 @@ export type Meta = {
   min_minutes: number;
   quick_minutes: number[];
   types: string[];
-  blocks: string[];
+  /** The block the home screen opens on. */
+  example: string;
+  /** Blocks Python publishes check cards for, to compare the app's math against. */
+  parity_blocks: string[];
+  cells: { size_m: number; reference_lat: number };
   city: CityTotals;
 };
+
+/** One square of the city: every block whose center falls in it. */
+export type CellFile = { blocks: Record<string, CellBlock> };
+
+export type CellBlock = {
+  center: [number, number];
+  /** [address, lat, lng]: the average map point of the address's tickets, or nulls. */
+  addresses: [string, number | null, number | null][];
+  /** [day offset from history.first, minute after midnight, type index, address index] */
+  tickets: [number, number, number, number][];
+};
+
+/** Street name -> hundred -> block center, for the search. */
+export type StreetIndex = Record<string, Record<string, [number, number]>>;
+
+/** hits[i][j]: busy (block, day) pairs with a ticket from start i * step for (j + 1) * step minutes. */
+export type CitywideTable = { blocks: number; hits: number[][] };
 
 /** Tickets and fines written across the city over the last `days` days in the files. */
 export type CityWindow = { days: number; first: string; last: string; tickets: number; fines: number };

@@ -5,6 +5,8 @@ docs/superpowers/
 /raw/
 /data/
 /reports/
+# Every block's squares and tables: about 20 MB in 5,000 files, rebuilt by `parknark all`
+/out/park/
 
 # Python and tools
 __pycache__/
@@ -19,6 +21,7 @@ web/out/
 web/next-env.d.ts
 web/*.tsbuildinfo
 web/public/data/
+web/public/park/
 
 # macOS
 .DS_Store

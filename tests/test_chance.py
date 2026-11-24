@@ -8,7 +8,7 @@ from datetime import date
 
 import pytest
 
-from parknark.chance import History, Ticket, address_evidence, chance, evidence
+from parknark.chance import History, Ticket, address_evidence, chance, citywide_hits, evidence
 from parknark.settings import load_settings
 
 SETTINGS = load_settings()
@@ -215,3 +215,21 @@ def test_an_address_with_no_tickets_says_so():
     h = history([t("2026-08-10", "09:00", address="204 E OHIO ST")])
     spot = address_evidence(h, "206 E OHIO ST")
     assert (spot.tickets, spot.days, spot.last_day) == (0, 0, None)
+
+
+def test_citywide_counts_match_counting_every_busy_block_directly():
+    # A: a ticket at 10:15 every weekday. B (100 m east): 23:50 Monday and 00:20 Tuesday, so
+    # windows that cross midnight count the next morning.
+    tickets = [t(f"2026-08-{d}", "10:15") for d in (10, 11, 12, 13, 14)]
+    tickets += [t("2026-08-10", "23:50", block="300 E OHIO ST", at=B), t("2026-08-11", "00:20", block="300 E OHIO ST", at=B)]
+    h = history(tickets)
+    situation = h.situation(date(2026, 8, 17))
+    table = citywide_hits(situation)
+    assert table["blocks"] == 2
+    # Worked by hand: 10:00 for an hour hits A on all 5 weekdays and B on none.
+    assert table["hits"][60][5] == 5
+    # 23:50 for 40 minutes: B on Monday (23:50, and 00:20 the next morning).
+    assert table["hits"][143][3] == 1
+    for start, stay in [(600, 10), (610, 10), (1430, 60), (0, 1440), (1420, 30), (1300, 200)]:
+        direct = sum(situation.days_with_ticket(b, start, stay) for b in situation.qualified)
+        assert table["hits"][start // 10][stay // 10 - 1] == direct, (start, stay)

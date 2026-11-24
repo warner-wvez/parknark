@@ -48,8 +48,12 @@ export function EvidenceList({ spot, block, address, chance, evidence, day, hist
     if (chance.group === "weekday") {
       lines.push(`On this block, at your time: tickets on ${evidence.sameWeekdayK} of ${evidence.sameWeekdayN} ${weekday}s.`);
     }
-    if (chance.nearbyRate !== null) {
+    if (chance.nearbyRate !== null && chance.nearbyBlocks > 0) {
       lines.push(`Blocks nearby, at your time: tickets on ${inHundred(chance.nearbyRate)} in 100 ${days}.`);
+    } else if (chance.nearbyRate !== null) {
+      lines.push(
+        `No busy block within ${distance} m. Busy blocks across the city, at your time: tickets on ${inHundred(chance.nearbyRate)} in 100 ${days}.`,
+      );
     }
   }
 
@@ -81,8 +85,10 @@ export function EvidenceList({ spot, block, address, chance, evidence, day, hist
         {chance.nearbyRate !== null && chance.estimate !== null && (
           <div className="flex flex-col gap-1 text-meta text-gray">
             <p>
-              One block alone can be lucky or unlucky, so we mix in the {chance.nearbyBlocks} blocks within {distance} m.
-              They count like {m} extra {groupDayWord(chance.group)}s at the nearby rate:
+              {chance.nearbyBlocks > 0
+                ? `One block alone can be lucky or unlucky, so we mix in the ${chance.nearbyBlocks} blocks within ${distance} m.`
+                : `One block alone can be lucky or unlucky. No block within ${distance} m has enough history, so we mix in the city's busy blocks instead.`}{" "}
+              They count like {m} extra {groupDayWord(chance.group)}s at the {chance.nearbyBlocks > 0 ? "nearby" : "citywide"} rate:
             </p>
             <p className="tabular-nums">
               ({chance.k} + {m} &times; {chance.nearbyRate.toFixed(3)}) &divide; ({chance.n} + {m}) ={" "}

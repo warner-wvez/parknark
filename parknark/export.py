@@ -5,19 +5,15 @@ blocks/     one file per published block: its tickets, its addresses, and its ne
 checks.json cards worked out here, which the app's own math must reproduce exactly
 """
 
-import re
+import math
 from collections import defaultdict
 from datetime import date, timedelta
 
-from parknark.chance import DAY, address_evidence, chance, day_group, evidence, meters_between
+from parknark.chance import DAY, METERS_PER_DEGREE, address_evidence, chance, citywide_hits, day_group, evidence
 from parknark.stops import RunStopped
 
 CHECK_STARTS = (8 * 60, 10 * 60, 13 * 60, 23 * 60 + 30)
 CHECK_STAYS = (10, 60, 240)
-
-
-def slug(block):
-    return re.sub(r"[^a-z0-9]+", "-", block.lower()).strip("-")
 
 
 CITY_WINDOWS = (7, 30)
@@ -73,7 +69,7 @@ def city(tickets, settings, first, last):
     return {"tickets": len(tickets), "windows": windows, "hourly": hourly}
 
 
-def meta(history, settings, types, blocks, city_totals):
+def meta(history, settings, types, city_totals):
     return {
         "history": {"first": history.first_day.isoformat(), "last": history.last_day.isoformat()},
         "holidays": sorted(d.isoformat() for d in settings.holidays),
@@ -86,45 +82,72 @@ def meta(history, settings, types, blocks, city_totals):
         "min_minutes": settings.min_minutes,
         "quick_minutes": list(settings.quick_minutes),
         "types": types,
-        "blocks": blocks,
+        "example": settings.example_block,
+        "parity_blocks": list(settings.parity_blocks),
+        "cells": {"size_m": settings.cell_m, "reference_lat": settings.reference_lat},
         "city": city_totals,
     }
 
 
-def block_file(history, settings, types, block):
-    """The block's own tickets, plus the tickets of every block within reach that could count
-    as a neighbor (the app checks each one's history against the user's situation)."""
-    if block not in history.centers:
-        raise RunStopped(f"block {block!r} has no tickets with a map point")
+def cell_of(point, settings):
+    """The square a map point falls in, as "row_column". The app works it out the same way."""
+    lat, lng = point
+    east = METERS_PER_DEGREE * math.cos(math.radians(settings.reference_lat))
+    return f"{math.floor(lat * METERS_PER_DEGREE / settings.cell_m)}_{math.floor(lng * east / settings.cell_m)}"
+
+
+def park_files(history, settings, types):
+    """Every block with a map point, in squares the app loads around a spot, plus the street index
+    the search reads. A block's tickets are [day, minute, type, address]; each address carries the
+    average map point of its tickets, or none when none of them had one."""
     type_index = {name: i for i, name in enumerate(types)}
     day0 = history.first_day
-    center = history.centers[block]
+    cells = defaultdict(dict)
+    streets = defaultdict(dict)
+    for block, center in sorted(history.centers.items()):
+        points = defaultdict(list)
+        addresses, address_index, rows = [], {}, []
+        for day, tickets in sorted(history.by_block_day[block].items()):
+            for t in sorted(tickets, key=lambda t: t.minute):
+                if t.address not in address_index:
+                    address_index[t.address] = len(addresses)
+                    addresses.append(t.address)
+                if t.lat is not None and t.lng is not None:
+                    points[t.address].append((t.lat, t.lng))
+                rows.append([(day - day0).days, t.minute, type_index[t.type], address_index[t.address]])
+        listed = []
+        for address in addresses:
+            pts = points.get(address)
+            if pts:
+                lat = round(sum(p[0] for p in pts) / len(pts), 6)
+                lng = round(sum(p[1] for p in pts) / len(pts), 6)
+                listed.append([address, lat, lng])
+            else:
+                listed.append([address, None, None])
+        rounded = [round(center[0], 6), round(center[1], 6)]
+        cells[cell_of(center, settings)][block] = {"center": rounded, "addresses": listed, "tickets": rows}
+        hundred, street = block.split(" ", 1)
+        streets[street][hundred] = rounded
+    files = {f"park/cells/{name}.json": {"blocks": blocks} for name, blocks in cells.items()}
+    # The app loads the 3 x 3 squares around a spot; squares with no blocks (the lake, parks) get
+    # an empty file so every one of those loads answers.
+    for name in list(cells):
+        row, col = map(int, name.split("_"))
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                files.setdefault(f"park/cells/{row + dr}_{col + dc}.json", {"blocks": {}})
+    files["park/streets.json"] = {street: streets[street] for street in sorted(streets)}
+    return files
 
-    addresses, address_index, rows = [], {}, []
-    for day, tickets in sorted(history.by_block_day[block].items()):
-        for t in sorted(tickets, key=lambda t: t.minute):
-            if t.address not in address_index:
-                address_index[t.address] = len(addresses)
-                addresses.append(t.address)
-            rows.append([(day - day0).days, t.minute, type_index[t.type], address_index[t.address], t.lat, t.lng])
 
-    neighbors = []
-    for other, other_center in history.centers.items():
-        if other == block:
-            continue
-        meters = meters_between(center, other_center)
-        total = sum(len(ts) for ts in history.by_block_day[other].values())
-        if meters <= settings.distance_m and total >= settings.min_block_tickets:
-            ticket_rows = [
-                [(day - day0).days, t.minute, type_index[t.type]]
-                for day, ts in sorted(history.by_block_day[other].items())
-                for t in sorted(ts, key=lambda t: t.minute)
-            ]
-            neighbors.append(
-                {"block": other, "center": list(other_center), "meters": round(meters, 1), "tickets": ticket_rows}
-            )
-    neighbors.sort(key=lambda n: (n["meters"], n["block"]))
-    return {"block": block, "center": list(center), "addresses": addresses, "tickets": rows, "neighbors": neighbors}
+def citywide_files(history):
+    """The citywide counts for every day group, in and out of the sweeping season."""
+    files = {}
+    for group in ("weekday", "saturday", "sunday"):
+        for season, in_season in (("in", True), ("out", False)):
+            hits = citywide_hits(history.situation_for(group, in_season))
+            files[f"park/citywide/{group}-{season}.json"] = hits
+    return files
 
 
 def check_days(history, settings):
@@ -184,9 +207,10 @@ def check_cards(history, settings, block):
     return cards
 
 
-def address_cards(history, block_data):
+def address_cards(history, block):
+    addresses = sorted({t.address for tickets in history.by_block_day[block].values() for t in tickets})
     out = []
-    for address in block_data["addresses"]:
+    for address in addresses:
         spot = address_evidence(history, address)
         out.append(
             {
@@ -200,16 +224,20 @@ def address_cards(history, block_data):
     return out
 
 
-def outputs(history, settings, types, blocks, tickets):
+def outputs(history, settings, types, tickets):
     """Every file for out/, as name -> JSON-ready value."""
     totals = city(tickets, settings, history.first_day, history.last_day)
-    files = {"meta.json": meta(history, settings, types, blocks, totals)}
+    files = {"meta.json": meta(history, settings, types, totals)}
+    if settings.example_block not in history.centers:
+        raise RunStopped(f"example block {settings.example_block!r} has no tickets with a map point")
+    files.update(park_files(history, settings, types))
+    files.update(citywide_files(history))
     checks, spots = [], []
-    for block in blocks:
-        data = block_file(history, settings, types, block)
-        files[f"blocks/{slug(block)}.json"] = data
+    for block in settings.parity_blocks:
+        if block not in history.centers:
+            raise RunStopped(f"parity block {block!r} has no tickets with a map point")
         checks += check_cards(history, settings, block)
-        spots += address_cards(history, data)
+        spots += address_cards(history, block)
     files["checks.json"] = checks
     files["address-checks.json"] = spots
     return files

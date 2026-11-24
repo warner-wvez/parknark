@@ -1,31 +1,33 @@
 "use client";
 
 /**
- * Where the user is parking. A typed street address matches the ticket files' own addresses; a
- * place name goes to MapTiler's search and then to the nearest ready block.
+ * Where the user is parking. A typed street address is matched against every street in the
+ * ticket files; a place name goes to MapTiler's search and then to the nearest block.
  */
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useId, useState, type FormEvent } from "react";
 import { useParkDataContext } from "../context/park-data";
+import { loadCellsAround } from "../data/park-client";
 import { usePlaceSearch, type Place } from "../hooks/use-place-search";
+import { useStreets } from "../hooks/use-streets";
 import { parseAddress } from "../lib/address";
+import { nearestBlock } from "../lib/cells";
 import { addressLabel } from "../lib/format";
-import { findAddress, nearestBlock, suggestAddresses, type Spot } from "../lib/search";
+import { findAddress, suggestAddresses, type Spot } from "../lib/search";
 
 type Props = { onPick: (spot: Spot) => void };
 
 export function SearchBox({ onPick }: Props) {
-  const { meta, blocks, mapKey } = useParkDataContext();
+  const { meta, mapKey } = useParkDataContext();
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const listId = useId();
+  const { streets, failed, load } = useStreets();
 
   const typedAddress = parseAddress(query) !== null;
-  const found = typedAddress ? findAddress(query, blocks) : [];
-  const suggestions = found.length > 0 ? found : suggestAddresses(query, blocks);
+  const found = streets && typedAddress ? findAddress(query, streets) : [];
+  const suggestions = found.length > 0 ? found : streets ? suggestAddresses(query, streets) : [];
   const places = usePlaceSearch(query, !typedAddress, mapKey);
-  const readyBlocks = meta.blocks.map(addressLabel).join(", ");
-  const notReady = `Not ready yet. This build covers ${readyBlocks} only; every block comes next.`;
 
   const choose = (spot: Spot) => {
     setNotice(null);
@@ -33,20 +35,33 @@ export function SearchBox({ onPick }: Props) {
     onPick(spot);
   };
 
-  const choosePlace = (place: Place) => {
-    const blockIndex = nearestBlock(place.point, blocks, meta.distance_m);
-    if (blockIndex === null) {
-      setNotice(`No ready block within ${meta.distance_m} m of ${place.name}. This build covers ${readyBlocks} only.`);
-      return;
+  const choosePlace = async (place: Place) => {
+    setNotice("Finding the nearest block.");
+    try {
+      const near = nearestBlock(place.point, await loadCellsAround(place.point, meta), meta.distance_m);
+      if (!near) {
+        setNotice(`No block with tickets within ${meta.distance_m} m of ${place.name}.`);
+        return;
+      }
+      choose({ kind: "place", block: near.block, center: near.center, label: place.name });
+    } catch {
+      setNotice("The block files are not answering. Try again in a moment.");
     }
-    choose({ kind: "place", blockIndex, addressIndex: null, label: place.name });
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (suggestions[0]) choose(suggestions[0]);
-    else if (places.status === "ready" && places.places[0]) choosePlace(places.places[0]);
-    else if (typedAddress) setNotice(notReady);
+    else if (!typedAddress && places.status === "ready" && places.places[0]) choosePlace(places.places[0]);
+    else if (typedAddress) {
+      setNotice(
+        failed
+          ? "The street list is not answering. Try again in a moment."
+          : streets
+            ? "No street by that name in Chicago's parking tickets."
+            : "Loading the street list. Press Enter again in a moment.",
+      );
+    }
   };
 
   const showPlaces = !typedAddress && query.trim().length >= 3;
@@ -71,7 +86,9 @@ export function SearchBox({ onPick }: Props) {
           onChange={(e) => {
             setQuery(e.target.value);
             setNotice(null);
+            load();
           }}
+          onFocus={load}
           placeholder="Where are you parking?"
           aria-label="Where are you parking? Address or place"
           aria-controls={listId}
@@ -85,7 +102,7 @@ export function SearchBox({ onPick }: Props) {
 
       <ul id={listId} className="flex flex-col">
         {suggestions.map((spot) => (
-          <li key={`a-${spot.blockIndex}-${spot.label}`}>
+          <li key={`a-${spot.block}-${spot.label}`}>
             <button type="button" onClick={() => choose(spot)} className="flex min-h-11 w-full items-center rounded-sm px-2 text-left text-body text-ink focus-visible:outline-2 focus-visible:outline-blue">
               {addressLabel(spot.label)}
             </button>

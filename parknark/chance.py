@@ -179,7 +179,10 @@ class History:
             current += timedelta(days=1)
 
     def situation(self, day):
-        key = (day_group(day), day.month in self.settings.sweeping_months)
+        return self.situation_for(day_group(day), day.month in self.settings.sweeping_months)
+
+    def situation_for(self, group, in_season):
+        key = (group, in_season)
         if key not in self._situations:
             self._situations[key] = Situation(self, *key)
         return self._situations[key]
@@ -217,6 +220,49 @@ def chance(history, block, day, start, stay, at=None):
         nearby_rate = _citywide_rate(situation, n, start, stay)
     estimate = (k + settings.m * nearby_rate) / (n + settings.m)
     return Chance(group, False, k, n, nearby_rate, len(neighbors), estimate, block_tickets, little)
+
+
+def citywide_hits(situation, step=10):
+    """For every start and stay in steps of `step` minutes, how many (busy block, day) pairs had a
+    ticket in the window: the top of the citywide rate, so the app can use it without every block.
+
+    hits[i][j] is for start i * step and stay (j + 1) * step. Dividing by blocks * n gives the same
+    number `_citywide_rate` counts directly. Each block-day is swept once: for every start, the
+    minutes to the next ticket (that day, or the next morning) decide which stays it hits.
+    """
+    starts = DAY // step
+    hits_with_next = [[0] * starts for _ in range(starts)]  # days whose next day is in the files
+    hits_last = [[0] * starts for _ in range(starts)]  # days without it: no window past midnight
+    for block in situation.qualified:
+        by_day = situation.minutes.get(block, {})
+        for day in situation.days:
+            today = by_day.get(day, [])
+            has_next = day + timedelta(days=1) <= situation.last_day
+            later = [m + DAY for m in by_day.get(day + timedelta(days=1), [])] if has_next else []
+            minutes = today + later
+            if not minutes:
+                continue
+            table = hits_with_next if has_next else hits_last
+            pointer = len(minutes)
+            for i in range(starts - 1, -1, -1):
+                start = i * step
+                while pointer > 0 and minutes[pointer - 1] >= start:
+                    pointer -= 1
+                if pointer == len(minutes):
+                    continue
+                bucket = (minutes[pointer] - start) // step
+                if bucket < starts:
+                    table[i][bucket] += 1
+    hits = []
+    for i in range(starts):
+        row, running_next, running_last = [], 0, 0
+        for j in range(starts):
+            running_next += hits_with_next[i][j]
+            running_last += hits_last[i][j]
+            crosses = i * step + (j + 1) * step > DAY
+            row.append(running_next + (0 if crosses else running_last))
+        hits.append(row)
+    return {"blocks": len(situation.qualified), "hits": hits}
 
 
 def _citywide_rate(situation, n, start, stay):

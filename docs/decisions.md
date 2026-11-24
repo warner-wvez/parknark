@@ -153,3 +153,31 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   once the days are tapped (moving content needs a way to stop, WCAG 2.2.2), and stays on the
   7 days with reduced motion.
 - **Dollars in the theme's green** (#14832b, 4.87:1 on white).
+
+## 2026-11-24: every block
+
+- **Squares, not one file per block:** every block with a map point (28,755 of 29,404; the other
+  649 have no ticket with a map point) is published in 320 m squares under `out/park/cells/`, about
+  20 MB in all. One file per block would repeat each neighbor's tickets in every nearby block's
+  file. The app loads the 3 x 3 squares around a spot (at most about 170 KB zipped downtown); a
+  square at least as wide as the 300 m nearby distance means those 9 hold every neighbor. Squares
+  with no blocks next to ones with blocks get an empty file, so every load answers.
+- **Smaller ticket rows:** a ticket is [day, minute, type, address]; each address carries the
+  average map point of its tickets, instead of every ticket carrying its own.
+- **Street index for the search:** `out/park/streets.json` lists every street's hundreds and their
+  centers (236 KB zipped), loaded the first time someone types. A hundred with no tickets yet is
+  placed between the nearest hundreds on the same street that have them, so it still gets the
+  blocks around it.
+- **Citywide stand-in in the app too:** 2,893 placed blocks (10%, mostly quiet) have no busy block
+  within 300 m on weekdays. Python stands in the citywide rate for those; the app now does the same
+  from `out/park/citywide/<group>-<in|out>.json`, which holds, for every start and stay in 10-minute
+  steps, how many busy (block, day) pairs had a ticket. Dividing by blocks x days gives exactly the
+  rate Python counts directly, and a test checks the two agree.
+- **Parity across the city:** Python publishes check cards for six blocks (the example, the
+  busiest block, two quiet residential blocks, one with little history, one with no busy block
+  nearby). The app's test rebuilds each from the squares and matches all 360 cards.
+- **`out/park/` stays out of git:** it is rebuilt by `uv run python -m parknark all` in about 35
+  seconds, and committing 5,000 changing files every night would bloat the history. `npm run dev`
+  and `npm run build` copy it into `web/public/park/`.
+- **Place search** asks MapTiler for landmarks and neighborhoods only, since typed addresses go to
+  the street index; without it, "Wrigley Field" found Wrigley Field Drive downstate first.

@@ -14,10 +14,13 @@ export function PercentBlock({ chance, start, stay }: Props) {
     );
   }
   if (chance.estimate === null) {
+    // Only while the citywide numbers load, for a block with no busy block nearby.
     return (
       <div className="flex flex-col gap-0.5">
-        <p className="text-time font-bold text-ink">No estimate here yet</p>
-        <p className="text-body text-gray">No block nearby has enough history to compare with.</p>
+        <p className="text-meta text-gray">Chance of a ticket</p>
+        <p className="text-body text-gray" aria-live="polite">
+          Loading the city&rsquo;s numbers for this block.
+        </p>
       </div>
     );
   }

@@ -57,15 +57,18 @@ def run_all(root, settings):
     ).date()
     tickets, types, unreadable = read_tickets(raw, files, settings.history_start, last, settings)
     history = History(tickets, settings.history_start, last, settings)
-    blocks = [settings.thin_path_block]
-    publish(root, outputs(history, settings, types, blocks, tickets))
+    files_out = outputs(history, settings, types, tickets)
+    publish(root, files_out)
+    cells = sum(1 for name in files_out if name.startswith("park/cells/"))
+    placed = len(history.centers)
+    unplaced = len(history.by_block_day) - placed
 
     lines = [
         f"# ParkNark run {started:%Y-%m-%d %H:%M:%S}",
         "",
         f"- History: {settings.history_start} to {last}",
         f"- Tickets: {len(tickets)}; unreadable addresses: {unreadable} ({unreadable / len(tickets):.2%})",
-        f"- Blocks published: {', '.join(blocks)}",
+        f"- Blocks published: {placed} in {cells} squares; {unplaced} blocks have no ticket with a map point and are left out",
         f"- Files downloaded this run: {len(fetched)}",
         "",
         "## Files used (newest version of each)",

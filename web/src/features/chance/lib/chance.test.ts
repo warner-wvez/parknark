@@ -1,21 +1,42 @@
 /**
  * The browser's math must give the same answers as the Python pipeline. out/checks.json holds
- * cards Python worked out for every published block; each one must come out the same here.
+ * cards Python worked out for a handful of blocks across the city (busy, quiet, little history,
+ * no busy block nearby). Each block is put together here from the published squares, as the app
+ * does, so the squares and the citywide tables are checked too.
  *
  * Run: node --test src/features/chance/lib/chance.test.ts   (from web/, after `parknark all`)
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { addressEvidence, chance, dayNumber, evidence, isoOf } from "./chance.ts";
-import { blockSlug } from "./address.ts";
-import type { BlockFile, Meta } from "../types.ts";
+import { addressEvidence, chance, dayGroup, dayNumber, evidence, isoOf } from "./chance.ts";
+import { assembleBlock, cellsAround } from "./cells.ts";
+import type { BlockFile, CellFile, CitywideTable, Meta, StreetIndex } from "../types.ts";
 
 const OUT = new URL("../../../../../out/", import.meta.url);
 const read = (name: string) => JSON.parse(readFileSync(new URL(name, OUT), "utf8"));
 
 const meta: Meta = read("meta.json");
-const blocks = new Map<string, BlockFile>(meta.blocks.map((b) => [b, read(`blocks/${blockSlug(b)}.json`)]));
+const streets: StreetIndex = read("park/streets.json");
+const readCell = (name: string): CellFile | null => {
+  try {
+    return read(`park/cells/${name}.json`);
+  } catch {
+    return null;
+  }
+};
+const blocks = new Map<string, BlockFile>(
+  meta.parity_blocks.map((name) => {
+    const [hundred, ...street] = name.split(" ");
+    const center = streets[street.join(" ")][hundred];
+    const cells = cellsAround(center, meta).map(readCell).filter((c): c is CellFile => c !== null);
+    return [name, assembleBlock(name, center, cells, meta)];
+  }),
+);
+const citywide = (iso: string): CitywideTable => {
+  const season = meta.sweeping_months.includes(Number(iso.slice(5, 7))) ? "in" : "out";
+  return read(`park/citywide/${dayGroup(iso)}-${season}.json`);
+};
 
 type Card = {
   block: string; day: string; start: number; stay: number; group: string; holiday: boolean;
@@ -33,7 +54,7 @@ for (const card of cards) {
   const label = `${card.block}, ${card.day}, start ${card.start}, stay ${card.stay}`;
   test(`same chance and evidence as Python: ${label}`, () => {
     const block = blocks.get(card.block)!;
-    const c = chance(meta, block, card.day, card.start, card.stay);
+    const c = chance(meta, block, card.day, card.start, card.stay, citywide(card.day));
     assert.equal(c.group, card.group);
     assert.equal(c.holiday, card.holiday);
     assert.equal(c.k, card.k);

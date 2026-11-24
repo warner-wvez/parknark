@@ -11,8 +11,8 @@ officers ticketed a place and which rules people were ticketed for there.
 |---|---|---|
 | 1. Repo skeleton | Settings, tests, commit gate, docs | Built 2026-11-24 |
 | 2. Numbers for one block | Ora's ticket files in, the chance for one block out | Built 2026-11-24 for 200 E Ohio St |
-| 3. One card on the map | The card on the Illinois map, with the dock | Built 2026-11-24, waiting on Warner's look |
-| 4. Widen | Every block, quiet hours, nearby blocks, the stats page, officers | Not started |
+| 3. One card on the map | The card on the Illinois map, with the dock | Built 2026-11-24 |
+| 4. Widen | Every block, quiet hours, nearby blocks, the stats page, officers | Every block built 2026-11-24; the rest in progress |
 | 5. Final test | 14 fresh days, weekdays and weekends | About December 7 |
 
 The repo stays private until the final test passes.
@@ -55,7 +55,7 @@ The map key works from `localhost`, not `127.0.0.1`. Put it in `web/.env.local` 
 | `settings.toml` | Every knob: history start, holidays, season, stays, 300 m, m = 20, the test bar |
 | `parknark/` | The math, one small file per job |
 | `tests/` | Tests on small made-up ticket files |
-| `out/` | The numbers the app reads |
+| `out/` | The numbers the app reads; `out/park/` (every block, about 20 MB) is rebuilt by the command and not kept in git |
 | `web/` | The Next.js app |
 | `docs/decisions.md` | One short entry per lasting decision |
 | `raw/`, `data/`, `reports/` | Downloads, in-between tables, one report per run (not in git) |

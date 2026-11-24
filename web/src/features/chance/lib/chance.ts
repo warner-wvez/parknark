@@ -8,6 +8,7 @@
 import type {
   AddressEvidence,
   BlockFile,
+  CitywideTable,
   Chance,
   DayGroup,
   Evidence,
@@ -132,10 +133,17 @@ function situationFor(meta: Meta, iso: string): Situation {
 
 /**
  * The chance for the block on `iso` (YYYY-MM-DD), window [start, start + stay) in minutes.
- * nearbyRate and estimate are null when no nearby block has enough history (the Python side
- * then uses a citywide rate this file does not have).
+ * With no busy block nearby, the citywide rate stands in (as on the Python side); until its
+ * table has loaded, nearbyRate and estimate are null.
  */
-export function chance(meta: Meta, block: BlockFile, iso: string, start: number, stay: number): Chance {
+export function chance(
+  meta: Meta,
+  block: BlockFile,
+  iso: string,
+  start: number,
+  stay: number,
+  citywide: CitywideTable | null = null,
+): Chance {
   const group = dayGroup(iso);
   const situation = situationFor(meta, iso);
   const rows = situation.rows(block.tickets);
@@ -151,13 +159,25 @@ export function chance(meta: Meta, block: BlockFile, iso: string, start: number,
   const qualified = block.neighbors
     .map((neighbor) => situation.rows(neighbor.tickets))
     .filter((r) => situation.ticketsOnMatchingDays(r) >= meta.min_block_tickets);
-  if (qualified.length === 0 || n === 0) {
+  if (n === 0 || (qualified.length === 0 && !citywide)) {
     return { group, holiday: false, k, n, nearbyRate: null, nearbyBlocks: 0, estimate: null, blockTickets, littleHistory };
+  }
+  if (qualified.length === 0 && citywide) {
+    const hits = citywide.hits[start / meta.step_minutes][stay / meta.step_minutes - 1];
+    const nearbyRate = citywide.blocks === 0 ? 0 : hits / (citywide.blocks * n);
+    const estimate = (k + meta.m * nearbyRate) / (n + meta.m);
+    return { group, holiday: false, k, n, nearbyRate, nearbyBlocks: 0, estimate, blockTickets, littleHistory };
   }
   const nearbyRate =
     qualified.reduce((sum, r) => sum + situation.daysWithTicket(r, start, stay), 0) / (qualified.length * n);
   const estimate = (k + meta.m * nearbyRate) / (n + meta.m);
   return { group, holiday: false, k, n, nearbyRate, nearbyBlocks: qualified.length, estimate, blockTickets, littleHistory };
+}
+
+/** True when a block within the nearby distance has enough history for the day's situation. */
+export function hasBusyNeighbor(meta: Meta, block: BlockFile, iso: string): boolean {
+  const situation = situationFor(meta, iso);
+  return block.neighbors.some((n) => situation.ticketsOnMatchingDays(situation.rows(n.tickets)) >= meta.min_block_tickets);
 }
 
 /** The lines under the percent, most like the user's situation first. */

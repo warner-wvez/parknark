@@ -26,7 +26,10 @@ class Settings:
     bar_points: float
     min_cases: int
     quiet_hours_right: float
-    thin_path_block: str
+    example_block: str
+    cell_m: int
+    reference_lat: float
+    parity_blocks: tuple
 
 
 def load_settings(path=ROOT / "settings.toml"):
@@ -48,5 +51,8 @@ def load_settings(path=ROOT / "settings.toml"):
         bar_points=raw["proof"]["bar_points"],
         min_cases=raw["proof"]["min_cases"],
         quiet_hours_right=raw["proof"]["quiet_hours_right"],
-        thin_path_block=raw["thin_path"]["block"],
+        example_block=raw["example"]["block"],
+        cell_m=raw["cells"]["size_m"],
+        reference_lat=raw["cells"]["reference_lat"],
+        parity_blocks=tuple(raw["parity"]["blocks"]),
     )

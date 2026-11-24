@@ -1,10 +1,10 @@
 "use client";
 
-/** The published numbers, the map key, and the settings, for every part of the map page. */
+/** The published settings, the example block, and the map key, for every part of the map page. */
 import { createContext, useContext, type ReactNode } from "react";
 import type { BlockFile, Meta } from "../types";
 
-type ParkData = { meta: Meta; blocks: BlockFile[]; mapKey: string };
+type ParkData = { meta: Meta; example: BlockFile; mapKey: string };
 
 const ParkDataContext = createContext<ParkData | null>(null);
 

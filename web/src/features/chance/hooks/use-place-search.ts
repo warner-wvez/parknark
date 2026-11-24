@@ -50,7 +50,9 @@ export function usePlaceSearch(query: string, enabled: boolean, mapKey: string):
       dispatch({ type: "start", query: q });
       const url =
         `https://api.maptiler.com/geocoding/${encodeURIComponent(q)}.json` +
-        `?key=${mapKey}&country=us&limit=5&language=en` +
+        // Landmarks and neighborhoods only: typed street addresses go to the street index, and
+        // without this "Wrigley Field" finds Wrigley Field Drive downstate first.
+        `?key=${mapKey}&country=us&limit=5&language=en&types=poi,neighbourhood` +
         `&bbox=${ILLINOIS_BBOX.join(",")}&proximity=${CHICAGO_CENTER[1]},${CHICAGO_CENTER[0]}`;
       try {
         const response = await fetch(url, { signal: controller.signal });
