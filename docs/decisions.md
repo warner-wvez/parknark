@@ -153,6 +153,9 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   once the days are tapped (moving content needs a way to stop, WCAG 2.2.2), and stays on the
   7 days with reduced motion.
 - **Dollars in the theme's green** (#14832b, 4.87:1 on white).
+- **Update, same day:** the ticker counts for a fixed 2.5 seconds and lands exactly on the new
+  number (Warner's ask: within 4 seconds of the days changing). The original's spring was still
+  creeping toward the number after 5 seconds. Each value then holds for 4.5 seconds.
 
 ## 2026-11-24: every block
 

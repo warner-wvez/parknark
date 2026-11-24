@@ -19,7 +19,7 @@ import { useParkDataContext } from "../context/park-data";
 import { aboutText, countText, dollarsText, usualPerHour, windowLabel } from "../lib/city";
 import { dayText, monthDay } from "../lib/format";
 
-// The ticker takes about 4 s to settle on a jump of millions, so each value then holds for about 3 s.
+// The ticker lands on the new number 2.5 s after the switch, so each value then holds for 4.5 s.
 const ROTATE_MS = 7000;
 
 type Props = { now: ChicagoNow | null; onHowItWorks: () => void };
