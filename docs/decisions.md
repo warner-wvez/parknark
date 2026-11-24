@@ -87,13 +87,15 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
 - **North star for the look and flow:** "if Riley Walz designed this." Each call below cites a
   pattern that shows up across his 30 walzr.com projects (my notes on them stay outside the
   repo, with the other research).
-- **The city line:** the panel opens on what Chicago wrote in parking tickets over the newest
-  day, 3 days, and 7 days in the files ("Chicago wrote $70,425 in parking tickets on Sunday, Nov
+- **The city line:** the panel opens on what Chicago made in parking tickets over the newest
+  day, 3 days, and 7 days in the files ("Chicago made $70,425 in parking tickets on Sunday, Nov
   22."), with the ticket count under it. Hovering the line steps through the three; a tap or
   Enter on the dates does the same. His pattern: the whole first, as a sentence with a number,
   then one case beside it (the example spot).
-- **"Wrote," not "made":** the dollars are fines as written on the tickets. Many are never paid
-  or are thrown out, so the line never says the city made or collected the money.
+- **"Made" (Warner's call, Nov 24):** the line says "Chicago made $70,425 in parking tickets".
+  The dollars are fines as written on the tickets, and many are never paid or are thrown out, so
+  the "How does this work?" door says so: "Dollar amounts are fines as written, not money the
+  city collected."
 - **"Yesterday" only when it is true:** Ora's files run a day or two behind. The line says
   "yesterday" and "in the last 3 days" only when the newest day in the files is yesterday in
   Chicago; otherwise it gives the dates. On Nov 24 the newest day was Sunday, Nov 22.

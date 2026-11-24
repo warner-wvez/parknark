@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The whole city first: how much Chicago wrote in parking tickets over the last day, 3 days, or
+ * The whole city first: how much Chicago made in parking tickets over the last day, 3 days, or
  * 7 days. Hovering the line steps through the three; a tap or Enter on the dates does the same.
  * Under it, how many tickets officers usually write in this hour, and how much history is behind
  * every number, with the door to how it all works.
@@ -47,9 +47,9 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
     <section aria-label="Parking tickets across Chicago" className="flex flex-col gap-1">
       <p className="text-title font-bold text-ink" onPointerEnter={start} onPointerLeave={stop}>
         <span className="sr-only">
-          Chicago wrote {amounts[index]} in parking tickets {labels[index]}
+          Chicago made {amounts[index]} in parking tickets {labels[index]}
         </span>
-        <span aria-hidden>Chicago wrote </span>
+        <span aria-hidden>Chicago made </span>
         <MorphingText texts={amounts} index={index} className="text-blue" />
         {/* A fixed break, so the sentence never re-wraps while the numbers change. */}
         <br aria-hidden />
