@@ -14,8 +14,10 @@ import type { ChanceResult } from "../hooks/use-chance";
 import { isoOfOffset } from "../lib/chance";
 import { addressLabel } from "../lib/format";
 import type { Spot } from "../lib/search";
+import type { NearbyBlock } from "../types";
 import { EvidenceList, ProofLine } from "./evidence-list";
 import { PercentBlock } from "./percent-block";
+import { NearbyRow } from "./nearby-row";
 import { QuietHoursRow } from "./quiet-hours-row";
 import { RecentTickets } from "./recent-tickets";
 import { RulesList } from "./rules-list";
@@ -32,9 +34,11 @@ type Props = {
   start: number | null;
   stay: number;
   dispatch: (action: CardAction) => void;
+  nearby: NearbyBlock[] | null;
+  onNearbyToggle: (open: boolean) => void;
 };
 
-export function ChanceCard({ spot, blockState, example, result, when, day, start, stay, dispatch }: Props) {
+export function ChanceCard({ spot, blockState, example, result, when, day, start, stay, dispatch, nearby, onNearbyToggle }: Props) {
   const { meta } = useParkDataContext();
   const block = blockState?.status === "ready" ? blockState.block : null;
   const reduceMotion = useReducedMotion();
@@ -91,6 +95,15 @@ export function ChanceCard({ spot, blockState, example, result, when, day, start
         <div className="flex flex-col">
           <ProofLine chance={result.chance} historyFirst={meta.history.first} />
           <QuietHoursRow quiet={result.quiet} group={result.chance.group} stay={stay} />
+          {nearby && result.chance.estimate !== null && (
+            <NearbyRow
+              nearby={nearby}
+              here={result.chance.estimate}
+              samePoints={meta.same_points}
+              onToggle={onNearbyToggle}
+              onPick={(b) => dispatch({ type: "pick", spot: { kind: "place", block: b.block, center: b.center, label: b.block } })}
+            />
+          )}
           <EvidenceList
             spot={spot}
             block={block.block}

@@ -74,6 +74,13 @@ class QuietHours:
 
 
 @dataclass(frozen=True)
+class NearbyBlock:
+    block: str
+    estimate: float
+    meters: float
+
+
+@dataclass(frozen=True)
 class AddressEvidence:
     tickets: int
     days: int
@@ -95,6 +102,23 @@ def meters_between(a, b):
     dlat = a[0] - b[0]
     dlng = (a[1] - b[1]) * math.cos(math.radians(a[0]))
     return METERS_PER_DEGREE * math.sqrt(dlat * dlat + dlng * dlng)
+
+
+def main_cluster(points, radius_m):
+    """The middle of the main cluster of map points: the densest ~100 m square (ties broken by
+    position, so every run agrees), then the average of every point within `radius_m` of it. Some
+    tickets are placed miles from their address; an average of all points would land between."""
+    squares = defaultdict(list)
+    for lat, lng in points:
+        squares[(round(lat, 3), round(lng, 3))].append((lat, lng))
+    densest = max(squares, key=lambda key: (len(squares[key]), key))
+    seed = _mean(squares[densest])
+    near = [p for p in points if meters_between(seed, p) <= radius_m]
+    return _mean(near)
+
+
+def _mean(points):
+    return (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points))
 
 
 class Situation:
@@ -182,11 +206,30 @@ class History:
             self.by_address[tidy(ticket.address)].append((ticket.day, ticket.minute))
             if ticket.lat is not None and ticket.lng is not None:
                 points[ticket.block].append((ticket.lat, ticket.lng))
-        self.centers = {
-            block: (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
-            for block, pts in points.items()
-        }
+        self.centers = {block: main_cluster(pts, settings.center_radius_m) for block, pts in points.items()}
+        # Blocks bucketed by a grid as wide as the nearby distance, so a block's neighbors are
+        # found in the 3 x 3 buckets around it instead of by measuring every block in the city.
+        self._grid = defaultdict(list)
+        for block, center in self.centers.items():
+            self._grid[self._bucket(center)].append(block)
         self._situations = {}
+
+    def _bucket(self, point):
+        size = self.settings.distance_m / METERS_PER_DEGREE
+        # East-west buckets sized for 45 degrees north, wider than Chicago needs at its north edge.
+        return (math.floor(point[0] / size), math.floor(point[1] / (size / math.cos(math.radians(45.0)))))
+
+    def blocks_near(self, point, meters):
+        """Every block whose center is within `meters` of `point`, with the distance."""
+        row, col = self._bucket(point)
+        found = []
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                for block in self._grid.get((row + dr, col + dc), ()):
+                    distance = meters_between(point, self.centers[block])
+                    if distance <= meters:
+                        found.append((block, distance))
+        return found
 
     def calendar(self):
         current = self.first_day
@@ -227,8 +270,8 @@ def chance(history, block, day, start, stay, at=None):
         raise ValueError(f"no map point for block {block!r}; pass at=(lat, lng)")
     neighbors = [
         other
-        for other in situation.qualified
-        if other != block and meters_between(center, history.centers[other]) <= settings.distance_m
+        for other, _ in history.blocks_near(center, settings.distance_m)
+        if other != block and other in situation.qualified
     ]
     if neighbors:
         nearby_rate = sum(situation.days_with_ticket(o, start, stay) for o in neighbors) / (len(neighbors) * n)
@@ -321,6 +364,25 @@ def quiet_hours(history, block, day, stay):
         return replace(none, reason="none", **busiest)
     n = len(situation.window_days(best[-1], stay))
     return QuietHours(best[0], best[-1] + stay, n, None, **busiest)
+
+
+def nearby_blocks(history, block, day, start, stay, at=None):
+    """Every other block within the nearby distance with enough history of its own (the same
+    rule that lets a block count as a neighbor), quietest first by its own stated estimate (ties:
+    nearer first, then by name). A block with only a few tickets ever, often a misread address
+    split off a real block, would look quiet for no reason. Empty on a holiday."""
+    settings = history.settings
+    if day in settings.holidays:
+        return []
+    center = history.centers.get(block, at)
+    qualified = history.situation(day).qualified
+    ranked = [
+        NearbyBlock(other, chance(history, other, day, start, stay).estimate, meters)
+        for other, meters in history.blocks_near(center, settings.distance_m)
+        if other != block and other in qualified
+    ]
+    ranked.sort(key=lambda r: (r.estimate, r.meters, r.block))
+    return ranked
 
 
 def evidence(history, block, day, start, stay):

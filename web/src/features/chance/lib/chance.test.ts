@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { addressEvidence, chance, dayGroup, dayNumber, evidence, isoOf, quietHours } from "./chance.ts";
+import { addressEvidence, chance, dayGroup, dayNumber, evidence, isoOf, nearbyBlocks, quietHours } from "./chance.ts";
 import { assembleBlock, cellsAround } from "./cells.ts";
 import type { BlockFile, CellFile, CitywideTable, Meta, StreetIndex } from "../types.ts";
 
@@ -25,14 +25,16 @@ const readCell = (name: string): CellFile | null => {
     return null;
   }
 };
+const centerOf = (name: string): [number, number] => {
+  const [hundred, ...street] = name.split(" ");
+  return streets[street.join(" ")][hundred];
+};
+const squares = (name: string, reach: number) =>
+  cellsAround(centerOf(name), meta, reach).map(readCell).filter((c): c is CellFile => c !== null);
 const blocks = new Map<string, BlockFile>(
-  meta.parity_blocks.map((name) => {
-    const [hundred, ...street] = name.split(" ");
-    const center = streets[street.join(" ")][hundred];
-    const cells = cellsAround(center, meta).map(readCell).filter((c): c is CellFile => c !== null);
-    return [name, assembleBlock(name, center, cells, meta)];
-  }),
+  meta.parity_blocks.map((name) => [name, assembleBlock(name, centerOf(name), squares(name, 1), meta)]),
 );
+const wideSquares = new Map(meta.parity_blocks.map((name) => [name, squares(name, 2)]));
 const citywide = (iso: string): CitywideTable => {
   const season = meta.sweeping_months.includes(Number(iso.slice(5, 7))) ? "in" : "out";
   return read(`park/citywide/${dayGroup(iso)}-${season}.json`);
@@ -45,6 +47,7 @@ type Card = {
   same_weekday_k: number; same_weekday_n: number; rules: [string, number][];
   quiet_start: number | null; quiet_end: number | null; quiet_n: number; quiet_reason: string | null;
   busiest_start: number | null; busiest_k: number; busiest_n: number;
+  nearby: [string, number, number][];
 };
 const cards: Card[] = read("checks.json");
 
@@ -78,6 +81,13 @@ for (const card of cards) {
       [q.start, q.end, q.n, q.reason, q.busiestStart, q.busiestK, q.busiestN],
       [card.quiet_start, card.quiet_end, card.quiet_n, card.quiet_reason, card.busiest_start, card.busiest_k, card.busiest_n],
     );
+    const near = nearbyBlocks(meta, block, wideSquares.get(card.block)!, card.day, card.start, card.stay, citywide(card.day));
+    const top = near.slice(0, meta.nearby_ranked);
+    assert.deepEqual(top.map((r) => r.block), card.nearby.map((r) => r[0]));
+    top.forEach((r, i) => {
+      assert.ok(Math.abs(r.estimate! - card.nearby[i][1]) < 1e-12);
+      assert.ok(Math.abs(r.meters - card.nearby[i][2]) < 0.5);
+    });
   });
 }
 

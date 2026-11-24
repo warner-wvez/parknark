@@ -55,7 +55,7 @@ def run_all(root, settings):
     last = datetime.fromisoformat(
         json.loads((raw / files["officers"]["file"]).read_text(encoding="utf-8"))["last"]
     ).date()
-    tickets, types, unreadable = read_tickets(raw, files, settings.history_start, last, settings)
+    tickets, types, unreadable, dropped = read_tickets(raw, files, settings.history_start, last, settings)
     history = History(tickets, settings.history_start, last, settings)
     files_out = outputs(history, settings, types, tickets)
     publish(root, files_out)
@@ -68,6 +68,8 @@ def run_all(root, settings):
         "",
         f"- History: {settings.history_start} to {last}",
         f"- Tickets: {len(tickets)}; unreadable addresses: {unreadable} ({unreadable / len(tickets):.2%})",
+        f"- Map points dropped: {dropped['tickets']} tickets on {dropped['points']} map points shared by "
+        f"{settings.fake_point_min_streets} or more streets",
         f"- Blocks published: {placed} in {cells} squares; {unplaced} blocks have no ticket with a map point and are left out",
         f"- Files downloaded this run: {len(fetched)}",
         "",

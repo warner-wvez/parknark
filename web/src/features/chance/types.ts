@@ -17,6 +17,10 @@ export type Meta = {
   /** Blocks Python publishes check cards for, to compare the app's math against. */
   parity_blocks: string[];
   cells: { size_m: number; reference_lat: number };
+  /** How many nearby blocks the card lists. */
+  nearby_ranked: number;
+  /** A nearby block within this many points of the user's block counts as about the same. */
+  same_points: number;
   quiet: { grid_minutes: number; first_start: number; last_start: number; min_starts: number; busiest_minutes: number };
   city: CityTotals;
 };
@@ -111,3 +115,6 @@ export type QuietHours = {
   busiestK: number;
   busiestN: number;
 };
+
+/** A block within the nearby distance and its own stated estimate. */
+export type NearbyBlock = { block: string; center: [number, number]; estimate: number | null; meters: number };

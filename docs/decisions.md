@@ -200,3 +200,25 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
 - **Proof still to come:** "right 9 times out of 10" is scored in the final test on fresh days.
 - **Settings change with the data:** the dev server caches the published settings for hours, so
   restart it after `parknark all` changes their shape.
+
+## 2026-11-24: nearby blocks, and cleaner map points
+
+- **Nearby blocks:** every block within 300 m with enough history of its own (10+ tickets on days
+  like the user's, the same rule that makes a block a neighbor), ranked quietest first by its own
+  stated estimate for the user's day, start, and stay. The card lists 5. A block with only a few
+  tickets ever (often a misread address split off a real block, like "500 NST CLAIR ST") would
+  look quiet for no reason, so it is left out.
+- **Colors (Warner's pick: red, yellow, green):** Notion's red-600 #e32d14, yellow-500 #ffb110, and
+  the theme's green-600 #14832b. Green is at least 5 points lower than the user's block, yellow
+  within 5, red at least 5 higher. The 5-point line is the app's own accuracy bar. Colors are dots
+  only, never text (yellow on white is unreadable). The dots show on the map while the row is open.
+- **Map points that are not curbside:** 12 exact points each hold tickets from 5 or more different
+  streets (one holds 339 tickets from 25 streets across the city), 576 tickets in all. Those
+  tickets keep their block but lose the point.
+- **A block sits at its main cluster:** some tickets are placed miles from their address (400 N
+  State St had 145 of 695 points 2 km north). A block's or address's point is now the densest
+  ~100 m square of its points, then the average of every point within 150 m of it, instead of the
+  average of all points, which landed between clusters. Before the fix, "300 E Walton St" showed
+  as 282 m from Randolph; it is 1.9 km.
+- **Faster neighbor search:** Python buckets blocks in a grid as wide as the nearby distance, so
+  a block's neighbors come from the 3 x 3 buckets around it. The pipeline still runs in about 35 s.

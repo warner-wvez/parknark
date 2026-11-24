@@ -5,14 +5,18 @@
  * Days are counted as offsets from the first day of the history, in UTC so a clock change
  * never shifts a day.
  */
+// The .ts ending lets node --test load this file directly; the app bundler accepts it too.
+import { assembleBlock, blocksWithin } from "./cells.ts";
 import type {
   AddressEvidence,
   BlockFile,
+  CellFile,
   CitywideTable,
   Chance,
   DayGroup,
   Evidence,
   Meta,
+  NearbyBlock,
   QuietHours,
 } from "../types";
 
@@ -214,6 +218,30 @@ export function quietHours(meta: Meta, block: BlockFile, iso: string, stay: numb
   if (best.length < q.min_starts) return { ...none, ...busiest, reason: "none" };
   const last = best[best.length - 1];
   return { start: best[0], end: last + stay, n: situation.windowDays(last, stay).length, reason: null, ...busiest };
+}
+
+/**
+ * Every other block within the nearby distance of the spot with enough history of its own,
+ * quietest first by its own stated estimate (ties: nearer, then by name), as parknark/chance.py
+ * ranks them. A block with only a few tickets ever would look quiet for no reason. `cells` must reach two
+ * squares around the spot so each block's own neighbors are there. Empty on a holiday.
+ */
+export function nearbyBlocks(
+  meta: Meta,
+  spot: { block: string; center: [number, number] },
+  cells: CellFile[],
+  iso: string,
+  start: number,
+  stay: number,
+  citywide: CitywideTable | null,
+): NearbyBlock[] {
+  if (meta.holidays.includes(iso)) return [];
+  return blocksWithin(spot.center, cells, meta.distance_m)
+    .filter((b) => b.block !== spot.block)
+    .map((b) => ({ ...b, result: chance(meta, assembleBlock(b.block, b.center, cells, meta), iso, start, stay, citywide) }))
+    .filter((b) => !b.result.littleHistory)
+    .map(({ result, ...b }) => ({ ...b, estimate: result.estimate }))
+    .sort((a, b) => (a.estimate ?? Infinity) - (b.estimate ?? Infinity) || a.meters - b.meters || (a.block < b.block ? -1 : a.block > b.block ? 1 : 0));
 }
 
 /** True when a block within the nearby distance has enough history for the day's situation. */

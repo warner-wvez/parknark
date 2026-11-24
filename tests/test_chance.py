@@ -8,7 +8,7 @@ from datetime import date
 
 import pytest
 
-from parknark.chance import History, Ticket, address_evidence, chance, citywide_hits, evidence, quiet_hours
+from parknark.chance import History, meters_between, Ticket, address_evidence, chance, citywide_hits, evidence, nearby_blocks, quiet_hours
 from parknark.settings import load_settings
 
 SETTINGS = load_settings()
@@ -265,3 +265,43 @@ def test_a_longer_stay_needs_a_longer_quiet_run():
     tickets = [t(f"2026-08-{d}", hhmm) for d in (10, 11, 12, 13, 14) for hhmm in ("08:15", "12:40")]
     q = quiet_hours(history(tickets, settings=SETTINGS), "200 E OHIO ST", date(2026, 8, 17), stay=240)
     assert (q.start, q.end) == (13 * 60, 21 * 60 + 30 + 240)
+
+
+def test_nearby_blocks_are_the_blocks_within_reach_quietest_first():
+    # A (the spot) has a ticket at 10:15 every weekday; B (100 m east) on two weekdays; C (200 m
+    # north) on one; D is 2 km away and never counts. Ranked by the stated estimate, worked by hand
+    # for 10:00 with a 1-hour stay (B and C are 224 m apart, so each counts the other):
+    #   B: (2 + 20 x (5/5 + 1/5) / 2) / (5 + 20) = 0.56
+    #   C: (1 + 20 x (5/5 + 2/5) / 2) / (5 + 20) = 0.60
+    # B comes first even though C had fewer tickets of its own: its neighbors pull it up.
+    tickets = [t(f"2026-08-{d}", "10:15") for d in (10, 11, 12, 13, 14)]
+    tickets += [t(f"2026-08-{d}", "10:20", block="300 E OHIO ST", at=B) for d in (10, 11)]
+    tickets += [t("2026-08-12", "10:30", block="200 E ERIE ST", at=C)]
+    tickets += [t(f"2026-08-{d}", "10:40", block="200 E DIVISION ST", at=D) for d in (10, 11, 12)]
+    h = history(tickets)
+    ranked = nearby_blocks(h, "200 E OHIO ST", date(2026, 8, 17), start=600, stay=60)
+    assert [r.block for r in ranked] == ["300 E OHIO ST", "200 E ERIE ST"]
+    assert [round(r.estimate, 2) for r in ranked] == [0.56, 0.60]
+    for r in ranked:
+        assert r.estimate == chance(h, r.block, date(2026, 8, 17), start=600, stay=60).estimate
+    assert [round(r.meters) for r in ranked] == [100, 200]
+
+
+def test_blocks_with_little_history_are_not_ranked_nearby():
+    # With the real settings a block needs 10 tickets on days like the user's. B has 10, C has 2
+    # (a misread address split off a real block looks like this): only B is listed.
+    tickets = [t(f"2026-08-{d}", "10:15") for d in (10, 11, 12, 13, 14) for _ in (1, 2)]
+    tickets += [t(f"2026-08-{d}", hhmm, block="300 E OHIO ST", at=B) for d in (10, 11, 12, 13, 14) for hhmm in ("09:00", "15:00")]
+    tickets += [t("2026-08-12", "10:30", block="200 E ERIE ST", at=C), t("2026-08-13", "10:30", block="200 E ERIE ST", at=C)]
+    h = history(tickets, settings=SETTINGS)
+    ranked = nearby_blocks(h, "200 E OHIO ST", date(2026, 8, 17), start=600, stay=60)
+    assert [r.block for r in ranked] == ["300 E OHIO ST"]
+
+
+def test_a_block_sits_at_its_main_cluster_of_points_not_their_average():
+    # Four tickets at A and two placed 2 km away (D): the average would sit 670 m off; the block
+    # belongs where most of its tickets are.
+    tickets = [t(f"2026-08-1{d}", "10:15") for d in (0, 1, 2, 3)]
+    tickets += [t(f"2026-08-1{d}", "11:15", at=D) for d in (0, 1)]
+    h = history(tickets)
+    assert meters_between(h.centers["200 E OHIO ST"], A) < 1

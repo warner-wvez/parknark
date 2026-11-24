@@ -17,6 +17,8 @@ from parknark.chance import (
     citywide_hits,
     day_group,
     evidence,
+    main_cluster,
+    nearby_blocks,
     quiet_hours,
 )
 from parknark.stops import RunStopped
@@ -94,6 +96,8 @@ def meta(history, settings, types, city_totals):
         "example": settings.example_block,
         "parity_blocks": list(settings.parity_blocks),
         "cells": {"size_m": settings.cell_m, "reference_lat": settings.reference_lat},
+        "nearby_ranked": settings.nearby_ranked,
+        "same_points": settings.bar_points,
         "quiet": {
             "grid_minutes": settings.quiet_grid,
             "first_start": settings.quiet_first,
@@ -135,9 +139,8 @@ def park_files(history, settings, types):
         for address in addresses:
             pts = points.get(address)
             if pts:
-                lat = round(sum(p[0] for p in pts) / len(pts), 6)
-                lng = round(sum(p[1] for p in pts) / len(pts), 6)
-                listed.append([address, lat, lng])
+                lat, lng = main_cluster(pts, settings.center_radius_m)
+                listed.append([address, round(lat, 6), round(lng, 6)])
             else:
                 listed.append([address, None, None])
         rounded = [round(center[0], 6), round(center[1], 6)]
@@ -196,6 +199,7 @@ def check_cards(history, settings, block):
                 c = chance(history, block, day, start, stay)
                 e = evidence(history, block, day, start, stay)
                 q = quiet_hours(history, block, day, stay)
+                near = nearby_blocks(history, block, day, start, stay)[: settings.nearby_ranked]
                 percent = None if c.estimate is None else 100 * c.estimate
                 if percent is not None and not 0 <= percent <= 100:
                     raise RunStopped(f"percent {percent} outside 0 to 100 for {block} {day} {start} {stay}")
@@ -226,6 +230,7 @@ def check_cards(history, settings, block):
                         "busiest_start": q.busiest_start,
                         "busiest_k": q.busiest_k,
                         "busiest_n": q.busiest_n,
+                        "nearby": [[r.block, r.estimate, round(r.meters, 3)] for r in near],
                     }
                 )
     return cards

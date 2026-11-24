@@ -11,16 +11,18 @@ import { useCardState } from "../hooks/use-card-state";
 import { useBlock } from "../hooks/use-block";
 import { useCitywide } from "../hooks/use-citywide";
 import { useExampleSpot } from "../hooks/use-example-spot";
+import { useNearby } from "../hooks/use-nearby";
 import { useUrlState } from "../hooks/use-url-state";
 import { useChance } from "../hooks/use-chance";
 import { hasBusyNeighbor, isoOfOffset } from "../lib/chance";
-import { clockText, dayText, ticketName } from "../lib/format";
+import { addressLabel, clockText, dayText, ticketName } from "../lib/format";
 import { ChanceCard } from "./chance-card";
+import { shadeOf } from "./nearby-row";
 import { CityHeadline } from "./city-headline";
 import { HowItWorks } from "./how-it-works";
 import { SearchBox } from "./search-box";
 import { StartHint } from "./start-hint";
-import { TicketMap, type MapPoint } from "./ticket-map";
+import { TicketMap, type MapPoint, type ShadedPoint } from "./ticket-map";
 
 const DEFAULT_STAY = 60;
 
@@ -42,6 +44,24 @@ export function ChanceMap() {
   const lonely = block !== null && day !== null && !hasBusyNeighbor(meta, block, day);
   const citywide = useCitywide(meta, day, lonely);
   const result = useChance(meta, block, addressIndex >= 0 ? addressIndex : null, day, start, state.stay, citywide);
+  const nearby = useNearby(meta, block, day, start, state.stay);
+  const listed = useMemo(() => nearby?.slice(0, meta.nearby_ranked) ?? null, [nearby, meta]);
+  // The nearby row belongs to one block's card: picking another block closes it.
+  const [nearbyOpenFor, setNearbyOpenFor] = useState<string | null>(null);
+  const nearbyOpen = state.spot !== null && nearbyOpenFor === state.spot.block;
+  const setNearbyOpen = (open: boolean) => setNearbyOpenFor(open && state.spot ? state.spot.block : null);
+  const here = result?.chance.estimate ?? null;
+  const nearbyPoints = useMemo<ShadedPoint[]>(
+    () =>
+      nearbyOpen && listed && here !== null
+        ? listed.flatMap((b) =>
+            b.estimate === null
+              ? []
+              : [{ lat: b.center[0], lng: b.center[1], label: addressLabel(b.block), shade: shadeOf(b.estimate, here, meta.same_points) }],
+          )
+        : [],
+    [nearbyOpen, listed, here, meta],
+  );
 
   const points = useMemo<MapPoint[]>(
     () =>
@@ -71,6 +91,8 @@ export function ChanceMap() {
             <ChanceCard
               spot={state.spot}
               blockState={blockState}
+              nearby={listed}
+              onNearbyToggle={setNearbyOpen}
               example={state.example}
               result={result}
               when={state.when}
@@ -85,7 +107,7 @@ export function ChanceMap() {
         </div>
       </aside>
       {/* After the panel, so the keyboard reaches the search and the card before the map. */}
-      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={points} panelRef={panelRef} />
+      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={points} nearby={nearbyPoints} panelRef={panelRef} />
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>
   );

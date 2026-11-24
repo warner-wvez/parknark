@@ -7,9 +7,11 @@
 import { CaretDown } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
-export function Disclosure({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+type Props = { summary: ReactNode; children: ReactNode; onToggle?: (open: boolean) => void };
+
+export function Disclosure({ summary, children, onToggle }: Props) {
   return (
-    <details className="group border-t border-line">
+    <details className="group border-t border-line" onToggle={(e) => onToggle?.(e.currentTarget.open)}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-body text-ink focus-visible:outline-2 focus-visible:outline-blue [&::-webkit-details-marker]:hidden">
         <span>{summary}</span>
         <CaretDown size={14} weight="bold" aria-hidden className="shrink-0 text-gray transition-transform group-open:rotate-180" />

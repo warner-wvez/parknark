@@ -34,6 +34,8 @@ step_minutes = 10
 distance_m = 300
 # The correction: (k + m * nearby_rate) / (n + m). Tuned on history only, then frozen.
 m = 20
+# "Nearby blocks": this many blocks within the distance, quietest first, on the card.
+ranked = 5
 # A block needs this many tickets in its history to count as a neighbor.
 # Below it, the card says "little history here".
 min_block_tickets = 10
@@ -41,6 +43,16 @@ min_block_tickets = 10
 [checks]
 # A run stops and publishes nothing when more than this share of tickets has no readable address.
 max_unreadable_share = 0.05
+
+[cleaning]
+# An exact map point shared by tickets on this many different streets is not a curbside spot (one
+# holds 339 tickets from 25 streets across the city), so those tickets are kept without a point.
+fake_point_min_streets = 5
+fake_point_min_tickets = 10
+# A block's or address's point is the middle of its main cluster of ticket points: the densest
+# ~100 m square, then every point within this distance of it. Some tickets are placed miles from
+# their address, and an average of all points would land between the clusters.
+center_radius_m = 150
 
 [proof]
 # A stated percent must land within this many points of what happened, in every scored range.

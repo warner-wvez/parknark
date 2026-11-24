@@ -4,7 +4,7 @@
  * The MapLibre map, locked to Illinois. Shows the picked block and its latest tickets.
  * The map instance lives in a ref: it changes without re-rendering the page.
  */
-import { Map as MapLibre, NavigationControl, Popup, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
+import { LngLatBounds, Map as MapLibre, NavigationControl, Popup, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
 import { useEffect, useRef, type RefObject } from "react";
 import { CHICAGO_CENTER, ILLINOIS_BBOX, MAP_STYLE } from "../constants";
 
@@ -13,10 +13,15 @@ setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 export type MapPoint = { lat: number; lng: number; label: string };
 
+/** A nearby block's dot: green, yellow, or red against the user's block. */
+export type ShadedPoint = MapPoint & { shade: "green" | "yellow" | "red" };
+
 type Props = {
   mapKey: string;
   focus: [number, number] | null;
   points: MapPoint[];
+  /** Nearby blocks, shown while their row on the card is open. */
+  nearby: ShadedPoint[];
   /** The panel over the map; the picked block is centered in the part it does not cover. */
   panelRef: RefObject<HTMLElement | null>;
 };
@@ -40,18 +45,18 @@ function visibleArea(panel: HTMLElement | null) {
     : { ...area, bottom: Math.round(window.innerHeight - box.top) + EDGE };
 }
 
-function asFeatures(points: MapPoint[]): GeoJSON.FeatureCollection {
+function asFeatures(points: (MapPoint & { shade?: string })[]): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: points.map((p) => ({
       type: "Feature",
       geometry: { type: "Point", coordinates: [p.lng, p.lat] },
-      properties: { label: p.label },
+      properties: { label: p.label, shade: p.shade ?? "" },
     })),
   };
 }
 
-export function TicketMap({ mapKey, focus, points, panelRef }: Props) {
+export function TicketMap({ mapKey, focus, points, nearby, panelRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
 
@@ -82,14 +87,36 @@ export function TicketMap({ mapKey, focus, points, panelRef }: Props) {
           "circle-stroke-color": themeColor("--color-white"),
         },
       });
-      map.on("click", "tickets", (event) => {
-        const feature = event.features?.[0];
-        if (!feature || feature.geometry.type !== "Point") return;
-        new Popup({ closeButton: false })
-          .setLngLat(feature.geometry.coordinates as [number, number])
-          .setText(String(feature.properties?.label ?? ""))
-          .addTo(map);
+      map.addSource("nearby", { type: "geojson", data: asFeatures([]) });
+      map.addLayer({
+        id: "nearby",
+        type: "circle",
+        source: "nearby",
+        paint: {
+          "circle-radius": 8,
+          "circle-color": [
+            "match",
+            ["get", "shade"],
+            "green",
+            themeColor("--color-green"),
+            "yellow",
+            themeColor("--color-yellow"),
+            themeColor("--color-red"),
+          ],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": themeColor("--color-white"),
+        },
       });
+      for (const layer of ["tickets", "nearby"]) {
+        map.on("click", layer, (event) => {
+          const feature = event.features?.[0];
+          if (!feature || feature.geometry.type !== "Point") return;
+          new Popup({ closeButton: false })
+            .setLngLat(feature.geometry.coordinates as [number, number])
+            .setText(String(feature.properties?.label ?? ""))
+            .addTo(map);
+        });
+      }
     });
     mapRef.current = map;
     return () => {
@@ -108,6 +135,21 @@ export function TicketMap({ mapKey, focus, points, panelRef }: Props) {
     if (map.getSource("tickets")) apply();
     else map.once("load", apply);
   }, [focus, points, panelRef]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => {
+      (map.getSource("nearby") as GeoJSONSource | undefined)?.setData(asFeatures(nearby));
+      if (nearby.length === 0 || !focus) return;
+      // Widen the view so every listed block and the user's block are in sight.
+      const bounds = new LngLatBounds([focus[1], focus[0]], [focus[1], focus[0]]);
+      for (const p of nearby) bounds.extend([p.lng, p.lat]);
+      map.fitBounds(bounds, { padding: visibleArea(panelRef.current), maxZoom: 17, duration: 600 });
+    };
+    if (map.getSource("nearby")) apply();
+    else map.once("load", apply);
+  }, [nearby, focus, panelRef]);
 
   // MapLibre's stylesheet makes its container position: relative, so the full-screen placement
   // sits on a wrapper around it.

@@ -22,12 +22,22 @@ export function cellOf(point: [number, number], meta: Meta): [number, number] {
   ];
 }
 
-/** File names of the 3 x 3 squares around a point. */
-export function cellsAround(point: [number, number], meta: Meta): string[] {
+/**
+ * File names of the squares around a point: 3 x 3 (reach 1) holds a block and its neighbors;
+ * 5 x 5 (reach 2) also holds the neighbors' own neighbors, for ranking the blocks nearby.
+ */
+export function cellsAround(point: [number, number], meta: Meta, reach = 1): string[] {
   const [row, col] = cellOf(point, meta);
   const names: string[] = [];
-  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) names.push(`${row + dr}_${col + dc}`);
+  for (let dr = -reach; dr <= reach; dr++) for (let dc = -reach; dc <= reach; dc++) names.push(`${row + dr}_${col + dc}`);
   return names;
+}
+
+/** Every block within `maxMeters` of a point, with its center and distance. */
+export function blocksWithin(point: [number, number], cells: CellFile[], maxMeters: number): { block: string; center: [number, number]; meters: number }[] {
+  return blocksIn(cells)
+    .map(([block, data]) => ({ block, center: data.center, meters: metersBetween(point, data.center) }))
+    .filter((b) => b.meters <= maxMeters);
 }
 
 function blocksIn(cells: CellFile[]): [string, CellBlock][] {

@@ -200,3 +200,22 @@ def test_city_hourly_rate_is_the_average_over_days_like_today(tmp_path):
     assert weekday["out_of_season"][14] == 1.0
     assert hourly["saturday"]["in_season"][12] == 0.5  # the noon ticket on Aug 8 only
     assert len(weekday["in_season"]) == 24
+
+
+def test_a_map_point_shared_by_many_streets_is_dropped(tmp_path):
+    # On the first day, 10 tickets on 5 different streets all carry one exact point, like the
+    # point downtown that holds tickets from 25 streets across the city. Those tickets keep their
+    # blocks but lose the point, so the blocks have no map point and stay out of the squares.
+    office = (-87.6300, 41.8800)
+    streets = ["W MADISON ST", "N CLARK ST", "S STATE ST", "W LAKE ST", "N WELLS ST"]
+    extra = [[105, "09:00", *office, f"10{i} {street}", 0, 50.0] for i in range(2) for street in streets]
+
+    def rows(d):
+        return day_rows(d) + (extra if d == FIRST else [])
+
+    project, _ = make_project(tmp_path, rows=rows)
+    run = run_all(project)
+    assert run.returncode == 0, run.stderr
+    assert sorted(blocks_in_cells(project)) == ["200 E OHIO ST", "300 E OHIO ST"]
+    report = sorted((project / "reports").glob("*.md"))[-1].read_text()
+    assert "10 tickets on 1 map points shared by 5 or more streets" in report

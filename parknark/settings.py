@@ -30,6 +30,10 @@ class Settings:
     cell_m: int
     reference_lat: float
     parity_blocks: tuple
+    nearby_ranked: int
+    fake_point_min_streets: int
+    fake_point_min_tickets: int
+    center_radius_m: int
     quiet_grid: int
     quiet_first: int
     quiet_last: int
@@ -60,6 +64,10 @@ def load_settings(path=ROOT / "settings.toml"):
         cell_m=raw["cells"]["size_m"],
         reference_lat=raw["cells"]["reference_lat"],
         parity_blocks=tuple(raw["parity"]["blocks"]),
+        nearby_ranked=raw["nearby"]["ranked"],
+        fake_point_min_streets=raw["cleaning"]["fake_point_min_streets"],
+        fake_point_min_tickets=raw["cleaning"]["fake_point_min_tickets"],
+        center_radius_m=raw["cleaning"]["center_radius_m"],
         quiet_grid=raw["quiet"]["grid_minutes"],
         quiet_first=raw["quiet"]["first_start"],
         quiet_last=raw["quiet"]["last_start"],

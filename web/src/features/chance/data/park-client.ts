@@ -30,8 +30,8 @@ function loadCell(name: string): Promise<CellFile | null> {
   return cells.get(name)!;
 }
 
-export async function loadCellsAround(point: [number, number], meta: Meta): Promise<CellFile[]> {
-  const found = await Promise.all(cellsAround(point, meta).map(loadCell));
+export async function loadCellsAround(point: [number, number], meta: Meta, reach = 1): Promise<CellFile[]> {
+  const found = await Promise.all(cellsAround(point, meta, reach).map(loadCell));
   return found.filter((cell): cell is CellFile => cell !== null);
 }
 
