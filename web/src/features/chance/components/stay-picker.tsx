@@ -21,7 +21,11 @@ export function StayPicker({ quick, min, step, stay, onChange }: Props) {
   const [otherChosen, setOther] = useState(false);
   const other = otherChosen || !quick.includes(stay);
   const options = [
-    ...quick.map((minutes) => ({ value: minutes, label: minutes < 60 ? `${minutes} min` : stayText(minutes) })),
+    ...quick.map((minutes) => ({
+      value: minutes,
+      label: minutes < 60 ? `${minutes} min` : stayText(minutes),
+      short: minutes < 60 ? undefined : `${minutes / 60} hr`,
+    })),
     { value: OTHER, label: "Other" },
   ];
 

@@ -93,7 +93,7 @@ export function MorphingText({ texts, index, className }: Props) {
     <span
       ref={slotRef}
       aria-hidden
-      className={cn("relative inline-block whitespace-nowrap align-bottom", className)}
+      className={cn("relative inline-block whitespace-nowrap align-baseline", className)}
     >
       <span ref={fromRef} className="absolute top-0 left-0" style={{ opacity: 0 }} />
       <span ref={toRef} className="inline-block">

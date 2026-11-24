@@ -4,10 +4,12 @@
  * The whole city first: how much Chicago made in parking tickets over the last day, 3 days, or
  * 7 days. Hovering the line steps through the three; a tap or Enter on the dates does the same.
  * Under it, how many tickets officers usually write in this hour, and how much history is behind
- * every number, with the door to how it all works.
+ * every number, with the door to how it all works. Phones keep only the count and the door, so the
+ * percent for the visitor's spot still fits on the first screen; the door holds the rest.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { MorphingText } from "@/features/shared/components/ui/morphing-text";
+import { cn } from "@/lib/cn";
 import type { ChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { useParkDataContext } from "../context/park-data";
 import { aboutText, countText, dollarsText, usualPerHour, windowLabel } from "../lib/city";
@@ -16,6 +18,21 @@ import { dayText, monthDay } from "../lib/format";
 const STEP_MS = 2200;
 
 type Props = { now: ChicagoNow | null; onHowItWorks: () => void };
+
+function HowButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "-my-2 min-h-9 font-semibold text-blue focus-visible:outline-2 focus-visible:outline-blue max-sm:min-h-11",
+        className,
+      )}
+    >
+      How does this work?
+    </button>
+  );
+}
 
 export function CityHeadline({ now, onHowItWorks }: Props) {
   const { meta } = useParkDataContext();
@@ -45,7 +62,7 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
 
   return (
     <section aria-label="Parking tickets across Chicago" className="flex flex-col gap-1">
-      <p className="text-title font-bold text-ink" onPointerEnter={start} onPointerLeave={stop}>
+      <h1 className="text-title font-bold text-ink" onPointerEnter={start} onPointerLeave={stop}>
         <span className="sr-only">
           Chicago made {amounts[index]} in parking tickets {labels[index]}
         </span>
@@ -58,30 +75,26 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
           type="button"
           onClick={next}
           aria-label={`Show tickets ${labels[(index + 1) % labels.length].slice(0, -1)}`}
-          className="rounded-sm underline decoration-dotted decoration-1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-blue"
+          className="rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
         >
           <MorphingText texts={labels} index={index} className="text-blue" />
         </button>
-      </p>
+      </h1>
       <p className="text-meta text-gray">
         <span className="sr-only">That&rsquo;s {counts[index]} tickets.</span>
         <span aria-hidden>That&rsquo;s </span>
         <MorphingText texts={counts} index={index} />
         <span aria-hidden> tickets.</span>
-        {rate !== null &&
-          (about
-            ? ` Right now officers usually write ${about} an hour.`
-            : " Right now officers usually write almost none.")}
+        {rate !== null && (
+          <span className="max-sm:hidden">
+            {about ? ` Right now officers usually write ${about} an hour.` : " Right now officers usually write almost none."}
+          </span>
+        )}{" "}
+        <HowButton onClick={onHowItWorks} className="sm:hidden" />
       </p>
-      <p className="text-meta text-gray">
+      <p className="text-meta text-gray max-sm:hidden">
         I read all {countText(tickets)} tickets from {monthDay(meta.history.first)} to {dayText(meta.history.last)}.{" "}
-        <button
-          type="button"
-          onClick={onHowItWorks}
-          className="-my-2 min-h-9 font-semibold text-blue focus-visible:outline-2 focus-visible:outline-blue max-sm:min-h-11"
-        >
-          How does this work?
-        </button>
+        <HowButton onClick={onHowItWorks} />
       </p>
     </section>
   );

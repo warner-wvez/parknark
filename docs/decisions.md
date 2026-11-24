@@ -120,3 +120,20 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   keeps the sentence from re-wrapping mid-melt.
 - **The percent stays the biggest number on the card.** The city line is context; the chance at
   your spot is the answer the app exists for.
+
+## 2026-11-24: impeccable audit fixes
+
+- **impeccable audit:** 14/20 before, 16/20 after (report kept outside git in
+  `reports/impeccable/`). Detector: 0 failures on the source and four live screens, run through
+  Playwright's bundled Chromium with `--cdp`. Its fix commands are not used: it stays a reviewer.
+- **Phones keep the percent on the first screen:** on phones the city line keeps the headline,
+  the ticket count, and "How does this work?"; "Right now officers usually write..." and "I read
+  all..." show on wider screens only (the door repeats the ticket total). The phone panel is 55%
+  of the screen height, up from 52%. The percent now shows on 360 x 640 through 412 x 915; it
+  still falls below on a 320 x 568 phone.
+- **Headings and keyboard:** the city line is the page's h1. The panel comes before the map in
+  the page, so the keyboard reaches the city line, search, and card before the map's controls.
+- **Stay buttons under 360 px** read "1 hr", "2 hr", "4 hr" with tighter padding, so all five
+  fit at 320 px.
+- **Changing numbers sit on the text baseline,** so the count lines up with the words around it
+  next to the taller phone tap target.

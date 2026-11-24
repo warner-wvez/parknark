@@ -51,11 +51,10 @@ export function ChanceMap() {
 
   return (
     <main className="relative h-dvh w-full overflow-hidden">
-      <TicketMap mapKey={mapKey} focus={block?.center ?? null} points={points} panelRef={panelRef} />
       <aside
         ref={panelRef}
         aria-label="Ticket chance"
-        className="absolute z-10 flex flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:right-2 max-sm:bottom-[112px] max-sm:left-2 max-sm:max-h-[52dvh] sm:top-3 sm:left-3 sm:max-h-[calc(100dvh-24px-112px)] sm:w-[380px]"
+        className="absolute z-10 flex flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:right-2 max-sm:bottom-[112px] max-sm:left-2 max-sm:max-h-[55dvh] sm:top-3 sm:left-3 sm:max-h-[calc(100dvh-24px-112px)] sm:w-[380px]"
       >
         <div className="flex shrink-0 flex-col gap-3 p-4 pb-2">
           <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} />
@@ -78,6 +77,8 @@ export function ChanceMap() {
           )}
         </div>
       </aside>
+      {/* After the panel, so the keyboard reaches the search and the card before the map. */}
+      <TicketMap mapKey={mapKey} focus={block?.center ?? null} points={points} panelRef={panelRef} />
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>
   );
