@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { addressEvidence, chance, dayGroup, dayNumber, evidence, isoOf } from "./chance.ts";
+import { addressEvidence, chance, dayGroup, dayNumber, evidence, isoOf, quietHours } from "./chance.ts";
 import { assembleBlock, cellsAround } from "./cells.ts";
 import type { BlockFile, CellFile, CitywideTable, Meta, StreetIndex } from "../types.ts";
 
@@ -43,6 +43,8 @@ type Card = {
   k: number; n: number; nearby_rate: number | null; nearby_blocks: number; estimate: number | null;
   block_tickets: number; little_history: boolean; last_week: boolean | null;
   same_weekday_k: number; same_weekday_n: number; rules: [string, number][];
+  quiet_start: number | null; quiet_end: number | null; quiet_n: number; quiet_reason: string | null;
+  busiest_start: number | null; busiest_k: number; busiest_n: number;
 };
 const cards: Card[] = read("checks.json");
 
@@ -71,6 +73,11 @@ for (const card of cards) {
     assert.equal(e.sameWeekdayK, card.same_weekday_k);
     assert.equal(e.sameWeekdayN, card.same_weekday_n);
     assert.deepEqual(e.rules, card.rules);
+    const q = quietHours(meta, block, card.day, card.stay);
+    assert.deepEqual(
+      [q.start, q.end, q.n, q.reason, q.busiestStart, q.busiestK, q.busiestN],
+      [card.quiet_start, card.quiet_end, card.quiet_n, card.quiet_reason, card.busiest_start, card.busiest_k, card.busiest_n],
+    );
   });
 }
 

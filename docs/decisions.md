@@ -181,3 +181,22 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   and `npm run build` copy it into `web/public/park/`.
 - **Place search** asks MapTiler for landmarks and neighborhoods only, since typed addresses go to
   the street index; without it, "Wrigley Field" found Wrigley Field Drive downstate first.
+
+## 2026-11-24: quiet ticketing hours
+
+- **Method, as tested:** the longest run of start times, every 30 minutes from 7:00 AM to 9:30
+  PM, whose window (the user's stay) had no ticket on the block on any past day like the user's,
+  and at least 4 start times long. This is the research's method (busy blocks: the quiet stretch
+  was ticketed on 0.38% of check days against 3.74% for the rest of the day; worse than the rest
+  on 6.6% of blocks). A single quietest hour was tested and did not work, so it is never shown.
+- **What the card says:** "These are quiet ticketing hours: 6:00 PM to 8:30 PM", which runs from
+  the first start to the last start plus the stay. That is exactly the stretch with no ticket on
+  any of the past days, so the row can say so plainly, and how late to start to fit the stay.
+  Longer stays need longer empty stretches, so the hours can shrink or vanish as the stay grows.
+- **Busiest hour:** the 1-hour window, over the whole day on the same grid, with a ticket on the
+  most days.
+- **No row** for a block with little history (fewer than 10 tickets on days like the user's) or
+  on a holiday: there is nothing true to say.
+- **Proof still to come:** "right 9 times out of 10" is scored in the final test on fresh days.
+- **Settings change with the data:** the dev server caches the published settings for hours, so
+  restart it after `parknark all` changes their shape.

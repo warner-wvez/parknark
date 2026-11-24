@@ -30,6 +30,11 @@ class Settings:
     cell_m: int
     reference_lat: float
     parity_blocks: tuple
+    quiet_grid: int
+    quiet_first: int
+    quiet_last: int
+    quiet_min_starts: int
+    busiest_minutes: int
 
 
 def load_settings(path=ROOT / "settings.toml"):
@@ -55,4 +60,9 @@ def load_settings(path=ROOT / "settings.toml"):
         cell_m=raw["cells"]["size_m"],
         reference_lat=raw["cells"]["reference_lat"],
         parity_blocks=tuple(raw["parity"]["blocks"]),
+        quiet_grid=raw["quiet"]["grid_minutes"],
+        quiet_first=raw["quiet"]["first_start"],
+        quiet_last=raw["quiet"]["last_start"],
+        quiet_min_starts=raw["quiet"]["min_starts"],
+        busiest_minutes=raw["quiet"]["busiest_minutes"],
     )

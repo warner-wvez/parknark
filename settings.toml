@@ -73,3 +73,15 @@ blocks = [
   "6600 W ADDISON ST",
   "2700 W OGDEN AVE",
 ]
+
+[quiet]
+# "These are quiet ticketing hours": the longest run of start times on this grid whose window had
+# no ticket on any past day like the user's. The research tested exactly this grid (7:00 AM to
+# 9:30 PM every 30 minutes, at least 4 start times in a row), so it stays as tested.
+grid_minutes = 30
+first_start = 420
+last_start = 1290
+min_starts = 4
+# The busiest stretch is the 1-hour window, over the whole day on the same grid, with the most days
+# with a ticket.
+busiest_minutes = 60

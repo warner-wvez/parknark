@@ -1,7 +1,7 @@
 /**
- * Why the percent is what it is. One line stays in view: the block's own count at the user's
- * time, which the percent is built on. The rest opens on a tap, most like the user's situation
- * first, ending with the sum itself.
+ * Why the percent is what it is. `ProofLine` keeps one count in view: the block's own count at
+ * the user's time, which the percent is built on. `EvidenceList` opens on a tap, most like the
+ * user's situation first, ending with the sum itself.
  */
 import { Disclosure } from "@/features/shared/components/ui/disclosure";
 import { addressLabel, clockText, dayText, groupDayWord, groupWord, inHundred, monthDay, percentText, weekdayName } from "../lib/format";
@@ -59,20 +59,6 @@ export function EvidenceList({ spot, block, address, chance, evidence, day, hist
 
   return (
     <>
-      {(!chance.holiday || chance.littleHistory) && (
-        <div className="flex flex-col gap-1 pb-3 text-body text-ink">
-          {!chance.holiday && (
-            <p>
-              On this block, at your time: tickets on {chance.k} of {chance.n} {days}.
-            </p>
-          )}
-          {chance.littleHistory && (
-            <p>
-              Little history here: {chance.blockTickets} tickets on {days} since {since}.
-            </p>
-          )}
-        </div>
-      )}
       <Disclosure summary={chance.estimate !== null ? `How we got ${percentText(chance.estimate)}` : "What happened here"}>
         <p className="text-meta text-gray">
           We count the whole block, {addressLabel(block)}: both sides, cross street to cross street.
@@ -99,5 +85,26 @@ export function EvidenceList({ spot, block, address, chance, evidence, day, hist
         )}
       </Disclosure>
     </>
+  );
+}
+
+/** The one count the percent is built on, kept in view; and "little history" when it applies. */
+export function ProofLine({ chance, historyFirst }: { chance: Chance; historyFirst: string }) {
+  const since = monthDay(historyFirst);
+  const days = groupWord(chance.group);
+  if (chance.holiday && !chance.littleHistory) return null;
+  return (
+    <div className="flex flex-col gap-1 pb-3 text-body text-ink">
+      {!chance.holiday && (
+        <p>
+          On this block, at your time: tickets on {chance.k} of {chance.n} {days}.
+        </p>
+      )}
+      {chance.littleHistory && (
+        <p>
+          Little history here: {chance.blockTickets} tickets on {days} since {since}.
+        </p>
+      )}
+    </div>
   );
 }

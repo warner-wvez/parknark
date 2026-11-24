@@ -17,6 +17,7 @@ export type Meta = {
   /** Blocks Python publishes check cards for, to compare the app's math against. */
   parity_blocks: string[];
   cells: { size_m: number; reference_lat: number };
+  quiet: { grid_minutes: number; first_start: number; last_start: number; min_starts: number; busiest_minutes: number };
   city: CityTotals;
 };
 
@@ -94,4 +95,19 @@ export type AddressEvidence = {
   days: number;
   lastDay: number | null;
   lastMinute: number | null;
+};
+
+/**
+ * The quiet stretch: no ticket on any of `n` past days like the user's from `start` to `end`
+ * (minutes; past 1440 runs into the next morning). `reason` says why there is none. The busiest
+ * stretch is the 1-hour window with a ticket on the most days.
+ */
+export type QuietHours = {
+  start: number | null;
+  end: number | null;
+  n: number;
+  reason: "little history" | "none" | "holiday" | null;
+  busiestStart: number | null;
+  busiestK: number;
+  busiestN: number;
 };

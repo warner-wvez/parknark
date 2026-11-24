@@ -14,8 +14,9 @@ import type { ChanceResult } from "../hooks/use-chance";
 import { isoOfOffset } from "../lib/chance";
 import { addressLabel } from "../lib/format";
 import type { Spot } from "../lib/search";
-import { EvidenceList } from "./evidence-list";
+import { EvidenceList, ProofLine } from "./evidence-list";
 import { PercentBlock } from "./percent-block";
+import { QuietHoursRow } from "./quiet-hours-row";
 import { RecentTickets } from "./recent-tickets";
 import { RulesList } from "./rules-list";
 import { StayPicker } from "./stay-picker";
@@ -88,6 +89,8 @@ export function ChanceCard({ spot, blockState, example, result, when, day, start
 
       {ready && (
         <div className="flex flex-col">
+          <ProofLine chance={result.chance} historyFirst={meta.history.first} />
+          <QuietHoursRow quiet={result.quiet} group={result.chance.group} stay={stay} />
           <EvidenceList
             spot={spot}
             block={block.block}

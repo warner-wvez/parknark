@@ -13,6 +13,7 @@ import type {
   DayGroup,
   Evidence,
   Meta,
+  QuietHours,
 } from "../types";
 
 const DAY = 24 * 60;
@@ -172,6 +173,47 @@ export function chance(
     qualified.reduce((sum, r) => sum + situation.daysWithTicket(r, start, stay), 0) / (qualified.length * n);
   const estimate = (k + meta.m * nearbyRate) / (n + meta.m);
   return { group, holiday: false, k, n, nearbyRate, nearbyBlocks: qualified.length, estimate, blockTickets, littleHistory };
+}
+
+/**
+ * These are quiet ticketing hours: the longest run of start times on the tested grid whose window
+ * had no ticket on the block on any past day like this one. Matches parknark/chance.py.
+ */
+export function quietHours(meta: Meta, block: BlockFile, iso: string, stay: number): QuietHours {
+  const q = meta.quiet;
+  const none: QuietHours = { start: null, end: null, n: 0, reason: null, busiestStart: null, busiestK: 0, busiestN: 0 };
+  if (meta.holidays.includes(iso)) return { ...none, reason: "holiday" };
+  const situation = situationFor(meta, iso);
+  const rows = situation.rows(block.tickets);
+
+  let busiestStart: number | null = null;
+  let busiestK = 0;
+  let busiestN = 0;
+  for (let start = 0; start < 1440; start += q.grid_minutes) {
+    const k = situation.daysWithTicket(rows, start, q.busiest_minutes);
+    if (k > busiestK) {
+      busiestStart = start;
+      busiestK = k;
+      busiestN = situation.windowDays(start, q.busiest_minutes).length;
+    }
+  }
+  const busiest = { busiestStart, busiestK, busiestN };
+
+  if (situation.ticketsOnMatchingDays(rows) < meta.min_block_tickets) return { ...none, ...busiest, reason: "little history" };
+
+  let best: number[] = [];
+  let run: number[] = [];
+  for (let start = q.first_start; start <= q.last_start; start += q.grid_minutes) {
+    if (situation.daysWithTicket(rows, start, stay) === 0) {
+      run = [...run, start];
+      if (run.length > best.length) best = run;
+    } else {
+      run = [];
+    }
+  }
+  if (best.length < q.min_starts) return { ...none, ...busiest, reason: "none" };
+  const last = best[best.length - 1];
+  return { start: best[0], end: last + stay, n: situation.windowDays(last, stay).length, reason: null, ...busiest };
 }
 
 /** True when a block within the nearby distance has enough history for the day's situation. */

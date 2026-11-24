@@ -15,7 +15,7 @@ distance that have enough history. With no such block, the citywide average stan
 import math
 from bisect import bisect_left
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from parknark.addresses import tidy
@@ -55,6 +55,22 @@ class Evidence:
     same_weekday_k: int
     same_weekday_n: int
     rules: list  # (ticket type, count), most first
+
+
+@dataclass(frozen=True)
+class QuietHours:
+    """The quiet stretch: no ticket on any of `n` past days like the user's, from `start` until
+    `end` (minutes after midnight; past 1440 runs into the next morning). `reason` says why there
+    is none: "little history", "none" (no run long enough), or "holiday". The busiest stretch is
+    the 1-hour window with a ticket on the most days (`busiest_k` of `busiest_n`)."""
+
+    start: int | None
+    end: int | None
+    n: int
+    reason: str | None
+    busiest_start: int | None
+    busiest_k: int
+    busiest_n: int
 
 
 @dataclass(frozen=True)
@@ -270,6 +286,41 @@ def _citywide_rate(situation, n, start, stay):
     if not blocks:
         return 0.0
     return sum(situation.days_with_ticket(b, start, stay) for b in blocks) / (len(blocks) * n)
+
+
+def quiet_hours(history, block, day, stay):
+    """These are quiet ticketing hours: the longest run of start times (on the tested grid) whose
+    window had no ticket on the block on any past day like this one. Shown as a time range, never
+    a single minute; a block with little history gets none."""
+    settings = history.settings
+    situation = history.situation(day)
+    none = QuietHours(None, None, 0, None, None, 0, 0)
+    if day in settings.holidays:
+        return replace(none, reason="holiday")
+
+    busiest_start, busiest_k, busiest_n = None, 0, 0
+    for start in range(0, DAY, settings.quiet_grid):
+        k = situation.days_with_ticket(block, start, settings.busiest_minutes)
+        if k > busiest_k:
+            busiest_start, busiest_k = start, k
+            busiest_n = len(situation.window_days(start, settings.busiest_minutes))
+    busiest = {"busiest_start": busiest_start, "busiest_k": busiest_k, "busiest_n": busiest_n}
+
+    if situation.tickets_on_matching_days.get(block, 0) < settings.min_block_tickets:
+        return replace(none, reason="little history", **busiest)
+
+    best, run = [], []
+    for start in range(settings.quiet_first, settings.quiet_last + 1, settings.quiet_grid):
+        if situation.days_with_ticket(block, start, stay) == 0:
+            run.append(start)
+            if len(run) > len(best):
+                best = list(run)
+        else:
+            run = []
+    if len(best) < settings.quiet_min_starts:
+        return replace(none, reason="none", **busiest)
+    n = len(situation.window_days(best[-1], stay))
+    return QuietHours(best[0], best[-1] + stay, n, None, **busiest)
 
 
 def evidence(history, block, day, start, stay):

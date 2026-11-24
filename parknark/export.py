@@ -9,7 +9,16 @@ import math
 from collections import defaultdict
 from datetime import date, timedelta
 
-from parknark.chance import DAY, METERS_PER_DEGREE, address_evidence, chance, citywide_hits, day_group, evidence
+from parknark.chance import (
+    DAY,
+    METERS_PER_DEGREE,
+    address_evidence,
+    chance,
+    citywide_hits,
+    day_group,
+    evidence,
+    quiet_hours,
+)
 from parknark.stops import RunStopped
 
 CHECK_STARTS = (8 * 60, 10 * 60, 13 * 60, 23 * 60 + 30)
@@ -85,6 +94,13 @@ def meta(history, settings, types, city_totals):
         "example": settings.example_block,
         "parity_blocks": list(settings.parity_blocks),
         "cells": {"size_m": settings.cell_m, "reference_lat": settings.reference_lat},
+        "quiet": {
+            "grid_minutes": settings.quiet_grid,
+            "first_start": settings.quiet_first,
+            "last_start": settings.quiet_last,
+            "min_starts": settings.quiet_min_starts,
+            "busiest_minutes": settings.busiest_minutes,
+        },
         "city": city_totals,
     }
 
@@ -179,6 +195,7 @@ def check_cards(history, settings, block):
             for stay in CHECK_STAYS:
                 c = chance(history, block, day, start, stay)
                 e = evidence(history, block, day, start, stay)
+                q = quiet_hours(history, block, day, stay)
                 percent = None if c.estimate is None else 100 * c.estimate
                 if percent is not None and not 0 <= percent <= 100:
                     raise RunStopped(f"percent {percent} outside 0 to 100 for {block} {day} {start} {stay}")
@@ -202,6 +219,13 @@ def check_cards(history, settings, block):
                         "same_weekday_k": e.same_weekday_k,
                         "same_weekday_n": e.same_weekday_n,
                         "rules": e.rules,
+                        "quiet_start": q.start,
+                        "quiet_end": q.end,
+                        "quiet_n": q.n,
+                        "quiet_reason": q.reason,
+                        "busiest_start": q.busiest_start,
+                        "busiest_k": q.busiest_k,
+                        "busiest_n": q.busiest_n,
                     }
                 )
     return cards

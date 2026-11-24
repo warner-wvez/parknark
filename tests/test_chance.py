@@ -8,7 +8,7 @@ from datetime import date
 
 import pytest
 
-from parknark.chance import History, Ticket, address_evidence, chance, citywide_hits, evidence
+from parknark.chance import History, Ticket, address_evidence, chance, citywide_hits, evidence, quiet_hours
 from parknark.settings import load_settings
 
 SETTINGS = load_settings()
@@ -233,3 +233,35 @@ def test_citywide_counts_match_counting_every_busy_block_directly():
     for start, stay in [(600, 10), (610, 10), (1430, 60), (0, 1440), (1420, 30), (1300, 200)]:
         direct = sum(situation.days_with_ticket(b, start, stay) for b in situation.qualified)
         assert table["hits"][start // 10][stay // 10 - 1] == direct, (start, stay)
+
+
+def test_quiet_hours_are_the_longest_ticket_free_run_of_start_times():
+    # Tickets at 8:15 and 12:40 every weekday (10 tickets). For a 1-hour stay, the start times
+    # from 7:00 AM to 9:30 PM with no ticket in their hour are 7:00, 8:30 to 11:30, and 1:00 to
+    # 9:30 PM. The longest run is the last: quiet from 1:00 PM until 10:30 PM, on all 5 weekdays.
+    tickets = [t(f"2026-08-{d}", hhmm) for d in (10, 11, 12, 13, 14) for hhmm in ("08:15", "12:40")]
+    q = quiet_hours(history(tickets, settings=SETTINGS), "200 E OHIO ST", date(2026, 8, 17), stay=60)
+    assert (q.start, q.end, q.n) == (13 * 60, 22 * 60 + 30, 5)
+    # Busiest hour: the earliest 1-hour window holding a ticket on all 5 weekdays, 7:30 to 8:30.
+    assert (q.busiest_start, q.busiest_k, q.busiest_n) == (7 * 60 + 30, 5, 5)
+
+
+def test_no_quiet_hours_when_no_run_is_long_enough():
+    # A ticket every 45 minutes from 7:00 AM leaves no 1-hour window empty for 4 start times in a row.
+    times = [f"{(420 + 45 * i) // 60:02d}:{(420 + 45 * i) % 60:02d}" for i in range(21)]
+    tickets = [t(f"2026-08-{d}", hhmm) for d in (10, 11) for hhmm in times]
+    q = quiet_hours(history(tickets, settings=SETTINGS), "200 E OHIO ST", date(2026, 8, 17), stay=60)
+    assert q.start is None and q.reason == "none"
+
+
+def test_no_quiet_hours_with_little_history():
+    q = quiet_hours(history([t("2026-08-10", "08:15")], settings=SETTINGS), "200 E OHIO ST", date(2026, 8, 17), stay=60)
+    assert q.start is None and q.reason == "little history"
+
+
+def test_a_longer_stay_needs_a_longer_quiet_run():
+    # Same tickets as the first test: with a 4-hour stay, start times from 1:00 PM to 9:30 PM still
+    # have no ticket in their window, so the quiet stretch runs from 1:00 PM to 1:30 AM.
+    tickets = [t(f"2026-08-{d}", hhmm) for d in (10, 11, 12, 13, 14) for hhmm in ("08:15", "12:40")]
+    q = quiet_hours(history(tickets, settings=SETTINGS), "200 E OHIO ST", date(2026, 8, 17), stay=240)
+    assert (q.start, q.end) == (13 * 60, 21 * 60 + 30 + 240)
