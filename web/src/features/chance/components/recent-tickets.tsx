@@ -1,5 +1,5 @@
 /** The latest tickets on the block. Those with a map point carry the same blue dot as the map. */
-import { Section } from "@/features/shared/components/ui/section";
+import { Disclosure } from "@/features/shared/components/ui/disclosure";
 import { addressLabel, clockText, dayText, ticketName } from "../lib/format";
 import type { BlockTicket } from "../types";
 
@@ -11,8 +11,11 @@ type Props = {
 };
 
 export function RecentTickets({ tickets, addresses, types, dateOf }: Props) {
+  if (tickets.length === 0) {
+    return null;
+  }
   return (
-    <Section title="Latest tickets on this block">
+    <Disclosure summary={`Latest ${tickets.length} tickets on this block`}>
       <p className="text-meta text-gray">A blue dot means the ticket is on the map too.</p>
       <ul className="flex flex-col gap-1.5">
         {tickets.map(([day, minute, kind, address, lat], i) => (
@@ -32,6 +35,6 @@ export function RecentTickets({ tickets, addresses, types, dateOf }: Props) {
           </li>
         ))}
       </ul>
-    </Section>
+    </Disclosure>
   );
 }

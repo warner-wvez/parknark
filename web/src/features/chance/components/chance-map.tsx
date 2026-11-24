@@ -8,6 +8,7 @@ import { useMemo, useRef } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { useParkDataContext } from "../context/park-data";
 import { useCardState } from "../hooks/use-card-state";
+import { useExampleSpots } from "../hooks/use-example-spots";
 import { useChance } from "../hooks/use-chance";
 import { isoOfOffset } from "../lib/chance";
 import { clockText, dayText, ticketName } from "../lib/format";
@@ -18,7 +19,8 @@ import { TicketMap, type MapPoint } from "./ticket-map";
 
 export function ChanceMap() {
   const { meta, blocks, mapKey } = useParkDataContext();
-  const [state, dispatch] = useCardState(60);
+  const examples = useExampleSpots(blocks);
+  const [state, dispatch] = useCardState(60, examples[0] ?? null);
   const now = useChicagoNow(meta.step_minutes);
   const panelRef = useRef<HTMLElement>(null);
 
@@ -54,6 +56,7 @@ export function ChanceMap() {
           {state.spot ? (
             <ChanceCard
               spot={state.spot}
+              example={state.example}
               result={result}
               when={state.when}
               day={day}

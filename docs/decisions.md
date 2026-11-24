@@ -65,3 +65,19 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   door; the map carries Illinois tickets only.
 - **Not yet placed in the plan:** the meter rule ("the meter is free now") from the math section.
   It belongs in step 4 with the other card additions.
+
+## 2026-11-24: the first screen shows a percent
+
+- **Opens on an example:** the home screen opens on the ready block's busiest address (205 E
+  Ohio St), starting now, for 1 hour, so the first thing on screen is a percent. A line under the
+  address says it is an example and points to the search. The line goes away once the user picks
+  a spot. When step 4 makes every block ready, the example needs a new rule for which block.
+- **One answer, one proof line, the rest folded:** the card reads top to bottom as the percent,
+  the stay picks and start time that change it, and the one count the percent is built on ("35 of
+  72 weekdays"). How the percent was worked out, the rules people were ticketed for, and the
+  latest tickets are closed rows. Each row names what is inside it ("Most common ticket: Meter
+  ran out (downtown)"), so the main fact shows without opening it. "Little history here" stays
+  in view because it changes how far to trust the number.
+- **Shorter controls:** the five stay picks share one row of equal widths, and the start line
+  says "Starting now: 10:30 AM" (now is always today). On a phone the first screen now shows the
+  percent, the controls, the proof line, and the first closed row without scrolling.

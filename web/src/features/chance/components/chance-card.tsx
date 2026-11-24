@@ -1,6 +1,10 @@
 "use client";
 
-/** The card for one spot: when, how long, the percent, and the evidence behind it. */
+/**
+ * The card for one spot. The answer comes first: the percent, with the stay and start time that
+ * change it right under it, and the one count it is built on. Everything else is a closed row
+ * that names what it holds, so the card stays short and the detail is one tap away.
+ */
 import { X } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useParkDataContext } from "../context/park-data";
@@ -18,6 +22,7 @@ import { WhenControls } from "./when-controls";
 
 type Props = {
   spot: Spot;
+  example: boolean;
   result: ChanceResult | null;
   when: When;
   day: string | null;
@@ -26,11 +31,12 @@ type Props = {
   dispatch: (action: CardAction) => void;
 };
 
-export function ChanceCard({ spot, result, when, day, start, stay, dispatch }: Props) {
+export function ChanceCard({ spot, example, result, when, day, start, stay, dispatch }: Props) {
   const { meta, blocks } = useParkDataContext();
   const block = blocks[spot.blockIndex];
   const reduceMotion = useReducedMotion();
   const dateOf = (offset: number) => isoOfOffset(meta, offset);
+  const ready = result !== null && day !== null && start !== null;
 
   return (
     <motion.article
@@ -44,9 +50,7 @@ export function ChanceCard({ spot, result, when, day, start, stay, dispatch }: P
       <header className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-title font-bold text-ink">{addressLabel(spot.label)}</h2>
-          <p className="text-meta text-gray">
-            Block used: {addressLabel(block.block)}, both sides, cross street to cross street
-          </p>
+          {example && <p className="text-meta text-gray">Example spot. Search above for yours.</p>}
         </div>
         <button
           type="button"
@@ -59,7 +63,11 @@ export function ChanceCard({ spot, result, when, day, start, stay, dispatch }: P
       </header>
 
       <div className="flex flex-col gap-2">
-        <WhenControls when={when} day={day} start={start} step={meta.step_minutes} dispatch={dispatch} />
+        {ready ? (
+          <PercentBlock chance={result.chance} start={start} stay={stay} />
+        ) : (
+          <p className="text-body text-gray">Finding the time in Chicago.</p>
+        )}
         <StayPicker
           quick={meta.quick_minutes}
           min={meta.min_minutes}
@@ -67,13 +75,14 @@ export function ChanceCard({ spot, result, when, day, start, stay, dispatch }: P
           stay={stay}
           onChange={(value) => dispatch({ type: "stay", stay: value })}
         />
+        <WhenControls when={when} day={day} start={start} step={meta.step_minutes} dispatch={dispatch} />
       </div>
 
-      {result && day !== null && start !== null ? (
-        <>
-          <PercentBlock chance={result.chance} start={start} stay={stay} />
+      {ready && (
+        <div className="flex flex-col">
           <EvidenceList
             spot={spot}
+            block={block.block}
             address={result.address}
             chance={result.chance}
             evidence={result.evidence}
@@ -87,9 +96,7 @@ export function ChanceCard({ spot, result, when, day, start, stay, dispatch }: P
             <RulesList rules={result.evidence.rules} group={result.chance.group} start={start} stay={stay} />
           )}
           <RecentTickets tickets={result.recent} addresses={block.addresses} types={meta.types} dateOf={dateOf} />
-        </>
-      ) : (
-        <p className="text-body text-gray">Finding the time in Chicago.</p>
+        </div>
       )}
     </motion.article>
   );

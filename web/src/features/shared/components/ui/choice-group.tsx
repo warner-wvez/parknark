@@ -1,6 +1,6 @@
 "use client";
 
-/** A row of options where exactly one is chosen, as radio buttons a keyboard can move through. */
+/** One row of equal-width options where exactly one is chosen, as radio buttons a keyboard can move through. */
 import { cn } from "@/lib/cn";
 
 type Option<T> = { value: T; label: string };
@@ -14,7 +14,7 @@ type Props<T> = {
 
 export function ChoiceGroup<T extends string | number>({ label, options, value, onChange }: Props<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1">
+    <div role="radiogroup" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1">
       {options.map((option) => {
         const chosen = option.value === value;
         return (
@@ -25,7 +25,7 @@ export function ChoiceGroup<T extends string | number>({ label, options, value, 
             aria-checked={chosen}
             onClick={() => onChange(option.value)}
             className={cn(
-              "min-h-9 rounded-sm px-3 text-ctl font-medium text-ink max-sm:min-h-11",
+              "min-h-9 rounded-sm px-1 text-ctl font-medium whitespace-nowrap text-ink max-sm:min-h-11",
               "focus-visible:outline-2 focus-visible:outline-blue focus-visible:outline-offset-1",
               chosen ? "bg-surface text-blue-deep" : "bg-white shadow-line",
             )}

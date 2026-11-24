@@ -19,7 +19,13 @@ function timeValue(minute: number): string {
 
 export function WhenControls({ when, day, start, step, dispatch }: Props) {
   const [open, setOpen] = useState(false);
-  const label = day && start !== null ? `${dayText(day)}, ${clockText(start)}` : "Finding the time in Chicago";
+  // Now is always today, so the day is left out of it.
+  const label =
+    day && start !== null
+      ? when.mode === "now"
+        ? clockText(start)
+        : `${dayText(day)}, ${clockText(start)}`
+      : "Finding the time in Chicago";
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -31,7 +37,7 @@ export function WhenControls({ when, day, start, step, dispatch }: Props) {
         {when.mode === "picked" ? (
           <button
             type="button"
-            className="-my-2 min-h-11 px-1 text-ctl font-semibold text-blue"
+            className="-my-2 min-h-11 shrink-0 px-1 text-ctl font-semibold whitespace-nowrap text-blue"
             onClick={() => {
               setOpen(false);
               dispatch({ type: "now" });
@@ -40,7 +46,7 @@ export function WhenControls({ when, day, start, step, dispatch }: Props) {
             Use now
           </button>
         ) : (
-          <button type="button" className="-my-2 min-h-11 px-1 text-ctl font-semibold text-blue" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <button type="button" className="-my-2 min-h-11 shrink-0 px-1 text-ctl font-semibold whitespace-nowrap text-blue" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
             Pick a time
           </button>
         )}

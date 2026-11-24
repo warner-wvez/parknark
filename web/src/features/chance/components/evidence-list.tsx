@@ -1,11 +1,16 @@
-/** Why the percent is what it is, most like the user's situation first. */
-import { Section } from "@/features/shared/components/ui/section";
+/**
+ * Why the percent is what it is. One line stays in view: the block's own count at the user's
+ * time, which the percent is built on. The rest opens on a tap, most like the user's situation
+ * first, ending with the sum itself.
+ */
+import { Disclosure } from "@/features/shared/components/ui/disclosure";
 import { addressLabel, clockText, dayText, groupDayWord, groupWord, inHundred, monthDay, percentText, weekdayName } from "../lib/format";
 import type { Spot } from "../lib/search";
 import type { AddressEvidence, Chance, Evidence } from "../types";
 
 type Props = {
   spot: Spot;
+  block: string;
   address: AddressEvidence | null;
   chance: Chance;
   evidence: Evidence;
@@ -16,7 +21,7 @@ type Props = {
   distance: number;
 };
 
-export function EvidenceList({ spot, address, chance, evidence, day, historyFirst, dateOf, m, distance }: Props) {
+export function EvidenceList({ spot, block, address, chance, evidence, day, historyFirst, dateOf, m, distance }: Props) {
   const since = monthDay(historyFirst);
   const weekday = weekdayName(day);
   const days = groupWord(chance.group);
@@ -43,38 +48,50 @@ export function EvidenceList({ spot, address, chance, evidence, day, historyFirs
     if (chance.group === "weekday") {
       lines.push(`On this block, at your time: tickets on ${evidence.sameWeekdayK} of ${evidence.sameWeekdayN} ${weekday}s.`);
     }
-    lines.push(`On this block, at your time: tickets on ${chance.k} of ${chance.n} ${days}.`);
-    if (chance.nearbyRate !== null && chance.estimate !== null) {
-      lines.push(
-        `Blocks nearby, at your time: tickets on ${inHundred(chance.nearbyRate)} in 100 ${days}. Our estimate: ${percentText(chance.estimate)}.`,
-      );
+    if (chance.nearbyRate !== null) {
+      lines.push(`Blocks nearby, at your time: tickets on ${inHundred(chance.nearbyRate)} in 100 ${days}.`);
     }
-  }
-  if (chance.littleHistory) {
-    lines.push(`Little history here: ${chance.blockTickets} tickets on ${days} since ${since}.`);
   }
 
   return (
-    <Section title="What happened here">
-      <ul className="flex flex-col gap-1 text-body text-ink">
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      {chance.nearbyRate !== null && chance.estimate !== null && (
-        <details className="text-meta text-gray">
-          <summary className="cursor-pointer text-blue">How we got {percentText(chance.estimate)}</summary>
-          <p className="pt-1">
-            One block alone can be lucky or unlucky, so we mix in the {chance.nearbyBlocks} blocks within {distance} m.
-            They count like {m} extra {groupDayWord(chance.group)}s at the nearby rate:
-          </p>
-          <p className="pt-1 tabular-nums">
-            ({chance.k} + {m} &times; {chance.nearbyRate.toFixed(3)}) &divide; ({chance.n} + {m}) ={" "}
-            {percentText(chance.estimate)}
-          </p>
-          <p className="pt-1">We picked {m} by testing on past days, then locked it before the real test.</p>
-        </details>
+    <>
+      {(!chance.holiday || chance.littleHistory) && (
+        <div className="flex flex-col gap-1 pb-3 text-body text-ink">
+          {!chance.holiday && (
+            <p>
+              On this block, at your time: tickets on {chance.k} of {chance.n} {days}.
+            </p>
+          )}
+          {chance.littleHistory && (
+            <p>
+              Little history here: {chance.blockTickets} tickets on {days} since {since}.
+            </p>
+          )}
+        </div>
       )}
-    </Section>
+      <Disclosure summary={chance.estimate !== null ? `How we got ${percentText(chance.estimate)}` : "What happened here"}>
+        <p className="text-meta text-gray">
+          We count the whole block, {addressLabel(block)}: both sides, cross street to cross street.
+        </p>
+        <ul className="flex flex-col gap-1 text-body text-ink">
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+        {chance.nearbyRate !== null && chance.estimate !== null && (
+          <div className="flex flex-col gap-1 text-meta text-gray">
+            <p>
+              One block alone can be lucky or unlucky, so we mix in the {chance.nearbyBlocks} blocks within {distance} m.
+              They count like {m} extra {groupDayWord(chance.group)}s at the nearby rate:
+            </p>
+            <p className="tabular-nums">
+              ({chance.k} + {m} &times; {chance.nearbyRate.toFixed(3)}) &divide; ({chance.n} + {m}) ={" "}
+              {percentText(chance.estimate)}
+            </p>
+            <p>We picked {m} by testing on past days, then locked it before the real test.</p>
+          </div>
+        )}
+      </Disclosure>
+    </>
   );
 }
