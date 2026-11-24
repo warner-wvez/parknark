@@ -6,6 +6,7 @@
  */
 import { useMemo, useRef, useState } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
+import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
 import { useParkDataContext } from "../context/park-data";
 import { useCardState } from "../hooks/use-card-state";
 import { useBlock } from "../hooks/use-block";
@@ -35,6 +36,7 @@ export function ChanceMap() {
   const [howOpen, setHowOpen] = useState(false);
   const now = useChicagoNow(meta.step_minutes);
   const panelRef = useRef<HTMLElement>(null);
+  const bannerRef = useRef<HTMLDivElement>(null);
 
   const day = state.when.mode === "now" ? (now?.day ?? null) : state.when.day;
   const start = state.when.mode === "now" ? (now?.minute ?? null) : state.when.start;
@@ -77,37 +79,48 @@ export function ChanceMap() {
 
   return (
     <main className="relative h-dvh w-full overflow-hidden">
-      <aside
-        ref={panelRef}
-        aria-label="Ticket chance"
-        className="absolute z-10 flex flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:right-2 max-sm:bottom-[112px] max-sm:left-2 max-sm:max-h-[55dvh] sm:top-3 sm:left-3 sm:max-h-[calc(100dvh-24px-112px)] sm:w-[380px]"
-      >
-        <div className="flex shrink-0 flex-col gap-3 p-4 pb-2">
-          <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} />
-          <SearchBox onPick={pick} />
+      {/*
+        The banner and the panel stack down the screen with the map showing around them. On a
+        phone the banner sits at the top and the panel at the bottom; on a computer the panel
+        hangs under the banner on the left, and the banner stops short of the zoom buttons.
+      */}
+      <div className="pointer-events-none absolute inset-x-2 top-2 bottom-[112px] z-10 flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3">
+        <div ref={bannerRef} className="pointer-events-auto shrink-0 sm:self-start">
+          <GlassEffect frost="text" className="flex-col rounded-md px-4 py-3 font-normal">
+            <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} />
+          </GlassEffect>
         </div>
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
-          {state.spot ? (
-            <ChanceCard
-              spot={state.spot}
-              blockState={blockState}
-              nearby={listed}
-              onNearbyToggle={setNearbyOpen}
-              example={state.example}
-              result={result}
-              when={state.when}
-              day={day}
-              start={start}
-              stay={state.stay}
-              dispatch={dispatch}
-            />
-          ) : (
-            <StartHint onPick={pick} />
-          )}
-        </div>
-      </aside>
+        <aside
+          ref={panelRef}
+          aria-label="Ticket chance"
+          className="pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:mt-auto max-sm:max-h-[45dvh] sm:w-[380px]"
+        >
+          <div className="shrink-0 p-4 pb-2">
+            <SearchBox onPick={pick} />
+          </div>
+          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
+            {state.spot ? (
+              <ChanceCard
+                spot={state.spot}
+                blockState={blockState}
+                nearby={listed}
+                onNearbyToggle={setNearbyOpen}
+                example={state.example}
+                result={result}
+                when={state.when}
+                day={day}
+                start={start}
+                stay={state.stay}
+                dispatch={dispatch}
+              />
+            ) : (
+              <StartHint onPick={pick} />
+            )}
+          </div>
+        </aside>
+      </div>
       {/* After the panel, so the keyboard reaches the search and the card before the map. */}
-      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={points} nearby={nearbyPoints} panelRef={panelRef} />
+      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={points} nearby={nearbyPoints} panelRef={panelRef} bannerRef={bannerRef} />
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>
   );

@@ -22,8 +22,9 @@ type Props = {
   points: MapPoint[];
   /** Nearby blocks, shown while their row on the card is open. */
   nearby: ShadedPoint[];
-  /** The panel over the map; the picked block is centered in the part it does not cover. */
+  /** The panel and the banner over the map; the picked block is centered in the part they leave. */
   panelRef: RefObject<HTMLElement | null>;
+  bannerRef: RefObject<HTMLElement | null>;
 };
 
 function themeColor(name: string): string {
@@ -34,9 +35,10 @@ const EDGE = 16;
 // Room for the dock along the bottom of the screen.
 const DOCK_ROOM = 120;
 
-/** Map padding that keeps the picked block out from under the panel and the dock. */
-function visibleArea(panel: HTMLElement | null) {
-  const area = { top: EDGE, bottom: DOCK_ROOM, left: EDGE, right: EDGE };
+/** Map padding that keeps the picked block out from under the banner, the panel, and the dock. */
+function visibleArea(panel: HTMLElement | null, banner: HTMLElement | null) {
+  const top = banner ? Math.round(banner.getBoundingClientRect().bottom) + EDGE : EDGE;
+  const area = { top, bottom: DOCK_ROOM, left: EDGE, right: EDGE };
   if (!panel) return area;
   const box = panel.getBoundingClientRect();
   const besideIt = box.right < window.innerWidth / 2;
@@ -56,7 +58,7 @@ function asFeatures(points: (MapPoint & { shade?: string })[]): GeoJSON.FeatureC
   };
 }
 
-export function TicketMap({ mapKey, focus, points, nearby, panelRef }: Props) {
+export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
 
@@ -73,7 +75,10 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef }: Props) {
       ],
       attributionControl: { compact: true },
     });
-    map.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    // Zoom buttons for mouse users; on a phone, pinching zooms and the banner takes the top edge.
+    if (window.matchMedia("(pointer: fine)").matches) {
+      map.addControl(new NavigationControl({ showCompass: false }), "top-right");
+    }
     map.on("load", () => {
       map.addSource("tickets", { type: "geojson", data: asFeatures([]) });
       map.addLayer({
@@ -130,11 +135,11 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef }: Props) {
     if (!map) return;
     const apply = () => {
       (map.getSource("tickets") as GeoJSONSource | undefined)?.setData(asFeatures(points));
-      if (focus) map.flyTo({ center: [focus[1], focus[0]], zoom: 17, duration: 800, padding: visibleArea(panelRef.current) });
+      if (focus) map.flyTo({ center: [focus[1], focus[0]], zoom: 17, duration: 800, padding: visibleArea(panelRef.current, bannerRef.current) });
     };
     if (map.getSource("tickets")) apply();
     else map.once("load", apply);
-  }, [focus, points, panelRef]);
+  }, [focus, points, panelRef, bannerRef]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -145,11 +150,11 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef }: Props) {
       // Widen the view so every listed block and the user's block are in sight.
       const bounds = new LngLatBounds([focus[1], focus[0]], [focus[1], focus[0]]);
       for (const p of nearby) bounds.extend([p.lng, p.lat]);
-      map.fitBounds(bounds, { padding: visibleArea(panelRef.current), maxZoom: 17, duration: 600 });
+      map.fitBounds(bounds, { padding: visibleArea(panelRef.current, bannerRef.current), maxZoom: 17, duration: 600 });
     };
     if (map.getSource("nearby")) apply();
     else map.once("load", apply);
-  }, [nearby, focus, panelRef]);
+  }, [nearby, focus, panelRef, bannerRef]);
 
   // MapLibre's stylesheet makes its container position: relative, so the full-screen placement
   // sits on a wrapper around it.

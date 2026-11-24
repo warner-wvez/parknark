@@ -26,6 +26,8 @@ function setStyles(from: HTMLElement, to: HTMLElement, fraction: number, scale: 
 }
 
 function settle(slot: HTMLElement, from: HTMLElement, to: HTMLElement) {
+  // Emptied, not just hidden, so copying the sentence does not pick up the old words.
+  from.textContent = "";
   from.style.opacity = "0%";
   from.style.filter = "none";
   to.style.opacity = "100%";

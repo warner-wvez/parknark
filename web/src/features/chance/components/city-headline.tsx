@@ -65,14 +65,15 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
   return (
     <section
       aria-label="Parking tickets across Chicago"
-      className="flex flex-col gap-1"
+      className="flex flex-col gap-1 sm:flex-row sm:items-end sm:gap-8"
       onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHeld(false)}
     >
       <h1 className="text-title font-bold text-ink">
-        <span className="sr-only">
+        {/* Read aloud in place of the moving parts; select-none keeps it out of a copied line. */}
+        <span className="sr-only select-none">
           Chicago made {amounts[index]} in parking tickets {labels[index]}
         </span>
         <span aria-hidden>Chicago made </span>
@@ -94,22 +95,24 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
           <MorphingText texts={labels} index={index} className="text-blue" />
         </button>
       </h1>
-      <p className="text-meta text-gray">
-        <span className="sr-only">That&rsquo;s {counts[index]} tickets.</span>
-        <span aria-hidden>That&rsquo;s </span>
-        <NumberTicker value={windows[index].tickets} />
-        <span aria-hidden> tickets.</span>
-        {rate !== null && (
-          <span className="max-sm:hidden">
-            {about ? ` Right now officers usually write ${about} an hour.` : " Right now officers usually write almost none."}
-          </span>
-        )}{" "}
-        <HowButton onClick={onHowItWorks} className="sm:hidden" />
-      </p>
-      <p className="text-meta text-gray max-sm:hidden">
-        I read all {countText(tickets)} tickets from {monthDay(meta.history.first)} to {dayText(meta.history.last)}.{" "}
-        <HowButton onClick={onHowItWorks} />
-      </p>
+      <div className="flex flex-col gap-1 sm:max-w-[420px]">
+        <p className="text-meta text-gray">
+          <span className="sr-only select-none">That&rsquo;s {counts[index]} tickets.</span>
+          <span aria-hidden>That&rsquo;s </span>
+          <NumberTicker value={windows[index].tickets} />
+          <span aria-hidden> tickets.</span>
+          {rate !== null && (
+            <span className="max-sm:hidden">
+              {about ? ` Right now officers usually write ${about} an hour.` : " Right now officers usually write almost none."}
+            </span>
+          )}{" "}
+          <HowButton onClick={onHowItWorks} className="sm:hidden" />
+        </p>
+        <p className="text-meta text-gray max-sm:hidden">
+          I read all {countText(tickets)} tickets from {monthDay(meta.history.first)} to {dayText(meta.history.last)}.{" "}
+          <HowButton onClick={onHowItWorks} />
+        </p>
+      </div>
     </section>
   );
 }

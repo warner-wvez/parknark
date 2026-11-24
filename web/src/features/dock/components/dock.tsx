@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { DOCK_ITEMS } from "../constants";
-import { GlassEffect, SPRING } from "./glass-effect";
+import { GlassEffect, SPRING } from "@/features/shared/components/ui/glass-effect";
 
 const ICONS = { Home: House, Data: ChartBar } as const;
 

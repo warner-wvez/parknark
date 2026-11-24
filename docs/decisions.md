@@ -225,3 +225,21 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   as 282 m from Randolph; it is 1.9 km.
 - **Faster neighbor search:** Python buckets blocks in a grid as wide as the nearby distance, so
   a block's neighbors come from the 3 x 3 buckets around it. The pipeline still runs in about 35 s.
+
+## 2026-11-24: the city line is a glass banner on top
+
+- **First thing people read (Warner's ask):** the city line moved out of the panel into a banner
+  across the top, on the same liquid glass as the dock (its bend, highlight, and shadow). On a
+  phone the banner sits at the top and the panel at the bottom with the map between; on a
+  computer the panel hangs under the banner on the left. The banner fits its content, so there is
+  no wide empty middle.
+- **More frost for text:** the dock's light frost (3 px blur, 25% white) let map labels read
+  through the banner's small gray lines. The banner uses 10 px blur and 60% white; the dock keeps
+  the original, since its tiles are solid.
+- **Zoom buttons for mouse users only:** on a phone the banner takes the top edge and pinching
+  zooms, so the map's +/- buttons show only with a mouse or trackpad.
+- **The phone panel is 45% of the screen** (it was 55% with the city line inside it), which still
+  shows the percent on the first screen at 375 x 667 and leaves the map room between.
+- **Copying the line** no longer picks up the screen-reader text or the melted-away words.
+- **Glass moved to shared:** `glass-effect.tsx` and `glass-filter.tsx` now live in
+  `features/shared/components/ui/`, since two features use them.

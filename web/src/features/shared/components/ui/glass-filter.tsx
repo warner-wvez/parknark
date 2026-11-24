@@ -1,4 +1,4 @@
-/** The hidden SVG filter that bends the background behind the glass dock. */
+/** The hidden SVG filter that bends the background behind the glass (dock and top banner). */
 export function GlassFilter() {
   return (
     <svg aria-hidden="true" focusable="false" style={{ display: "none" }}>
