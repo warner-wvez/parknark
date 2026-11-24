@@ -19,6 +19,21 @@ A failed check prints `STOPPED:` with the reason, exits 1, and leaves `out/` as 
 checks: a missing or empty day file, a ticket type the source does not list, more than 5% of
 addresses unreadable, a percent outside 0 to 100.
 
+### The app
+
+```bash
+cd web
+npm install                            # first time
+npm run dev                            # http://localhost:3000 (never 127.0.0.1: the map key refuses it)
+npm run typecheck                      # TypeScript
+npm run lint                           # ESLint
+npm test                               # the app's math against Python's check cards in out/
+```
+
+`npm test` needs a fresh `out/` from `uv run python -m parknark all`. `web/.env.local` holds
+`NEXT_PUBLIC_MAPTILER_KEY`; `web/.env.example` shows the shape. If `npm install` fails with
+EACCES in `~/.npm`, add `--cache "$TMPDIR/parknark-npm-cache"`.
+
 ## Where things go
 
 - **Specs, plans, handoffs, and run notes** go in `docs/superpowers/`, which is git-ignored,

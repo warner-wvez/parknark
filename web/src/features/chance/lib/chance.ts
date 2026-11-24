@@ -1,0 +1,203 @@
+/**
+ * The chance math, the same as parknark/chance.py. The Python side publishes check cards
+ * (out/checks.json) and chance.test.ts requires this file to reproduce every one of them.
+ *
+ * Days are counted as offsets from the first day of the history, in UTC so a clock change
+ * never shifts a day.
+ */
+import type {
+  AddressEvidence,
+  BlockFile,
+  Chance,
+  DayGroup,
+  Evidence,
+  Meta,
+} from "../types";
+
+const DAY = 24 * 60;
+const MS_PER_DAY = 86_400_000;
+
+export function dayNumber(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / MS_PER_DAY;
+}
+
+export function isoOf(dayNum: number): string {
+  return new Date(dayNum * MS_PER_DAY).toISOString().slice(0, 10);
+}
+
+/** The date of a day offset in the published files (offsets count from the history's first day). */
+export function isoOfOffset(meta: Meta, offset: number): string {
+  return isoOf(dayNumber(meta.history.first) + offset);
+}
+
+export function dayGroup(iso: string): DayGroup {
+  const weekday = new Date(dayNumber(iso) * MS_PER_DAY).getUTCDay();
+  if (weekday === 6) return "saturday";
+  if (weekday === 0) return "sunday";
+  return "weekday";
+}
+
+type Rows = Map<number, { minutes: number[]; kinds: number[] }>;
+
+/** A ticket row starts with [day offset, minute, type index]; block rows carry more after that. */
+type TicketRow = readonly [number, number, number, ...(number | null)[]];
+
+/** The slice of history that matches one day group in one season. */
+class Situation {
+  readonly days: number[];
+  readonly lastOffset: number;
+  private readonly matching: Set<number>;
+  private readonly dropped: Set<number>;
+
+  constructor(meta: Meta, group: DayGroup, inSeason: boolean) {
+    const first = dayNumber(meta.history.first);
+    this.lastOffset = dayNumber(meta.history.last) - first;
+    const holidays = new Set(meta.holidays.map((h) => dayNumber(h) - first));
+    this.days = [];
+    for (let d = 0; d <= this.lastOffset; d++) {
+      if (dayGroup(isoOf(first + d)) === group && !holidays.has(d)) this.days.push(d);
+    }
+    this.matching = new Set(this.days);
+    const sweeping = new Set(meta.sweeping_types);
+    this.dropped = new Set(
+      inSeason ? [] : meta.types.flatMap((name, i) => (sweeping.has(name) ? [i] : [])),
+    );
+  }
+
+  /** One block's kept tickets, by day, in minute order. */
+  rows(tickets: readonly TicketRow[]): Rows {
+    const byDay: Rows = new Map();
+    const sorted = tickets
+      .filter((t) => !this.dropped.has(t[2]))
+      .toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const [day, minute, kind] of sorted) {
+      let row = byDay.get(day);
+      if (!row) byDay.set(day, (row = { minutes: [], kinds: [] }));
+      row.minutes.push(minute);
+      row.kinds.push(kind);
+    }
+    return byDay;
+  }
+
+  ticketsOnMatchingDays(rows: Rows): number {
+    let count = 0;
+    for (const [day, row] of rows) if (this.matching.has(day)) count += row.minutes.length;
+    return count;
+  }
+
+  windowDays(start: number, stay: number): number[] {
+    if (start + stay <= DAY) return this.days;
+    return this.days.filter((d) => d + 1 <= this.lastOffset);
+  }
+
+  pieces(day: number, start: number, stay: number): [number, number, number][] {
+    const end = start + stay;
+    if (end <= DAY) return [[day, start, end]];
+    return [
+      [day, start, DAY],
+      [day + 1, 0, end - DAY],
+    ];
+  }
+
+  hit(rows: Rows, day: number, start: number, stay: number): boolean {
+    for (const [d, lo, hi] of this.pieces(day, start, stay)) {
+      const minutes = rows.get(d)?.minutes;
+      if (minutes?.some((m) => lo <= m && m < hi)) return true;
+    }
+    return false;
+  }
+
+  kindsInWindow(rows: Rows, day: number, start: number, stay: number): number[] {
+    const found: number[] = [];
+    for (const [d, lo, hi] of this.pieces(day, start, stay)) {
+      const row = rows.get(d);
+      if (!row) continue;
+      row.minutes.forEach((m, i) => {
+        if (lo <= m && m < hi) found.push(row.kinds[i]);
+      });
+    }
+    return found;
+  }
+
+  daysWithTicket(rows: Rows, start: number, stay: number): number {
+    return this.windowDays(start, stay).filter((d) => this.hit(rows, d, start, stay)).length;
+  }
+}
+
+function situationFor(meta: Meta, iso: string): Situation {
+  const month = Number(iso.slice(5, 7));
+  return new Situation(meta, dayGroup(iso), meta.sweeping_months.includes(month));
+}
+
+/**
+ * The chance for the block on `iso` (YYYY-MM-DD), window [start, start + stay) in minutes.
+ * nearbyRate and estimate are null when no nearby block has enough history (the Python side
+ * then uses a citywide rate this file does not have).
+ */
+export function chance(meta: Meta, block: BlockFile, iso: string, start: number, stay: number): Chance {
+  const group = dayGroup(iso);
+  const situation = situationFor(meta, iso);
+  const rows = situation.rows(block.tickets);
+  const blockTickets = situation.ticketsOnMatchingDays(rows);
+  const littleHistory = blockTickets < meta.min_block_tickets;
+  if (meta.holidays.includes(iso)) {
+    return { group, holiday: true, k: 0, n: 0, nearbyRate: null, nearbyBlocks: 0, estimate: null, blockTickets, littleHistory };
+  }
+
+  const n = situation.windowDays(start, stay).length;
+  const k = situation.daysWithTicket(rows, start, stay);
+
+  const qualified = block.neighbors
+    .map((neighbor) => situation.rows(neighbor.tickets))
+    .filter((r) => situation.ticketsOnMatchingDays(r) >= meta.min_block_tickets);
+  if (qualified.length === 0 || n === 0) {
+    return { group, holiday: false, k, n, nearbyRate: null, nearbyBlocks: 0, estimate: null, blockTickets, littleHistory };
+  }
+  const nearbyRate =
+    qualified.reduce((sum, r) => sum + situation.daysWithTicket(r, start, stay), 0) / (qualified.length * n);
+  const estimate = (k + meta.m * nearbyRate) / (n + meta.m);
+  return { group, holiday: false, k, n, nearbyRate, nearbyBlocks: qualified.length, estimate, blockTickets, littleHistory };
+}
+
+/** The lines under the percent, most like the user's situation first. */
+export function evidence(meta: Meta, block: BlockFile, iso: string, start: number, stay: number): Evidence {
+  const situation = situationFor(meta, iso);
+  const rows = situation.rows(block.tickets);
+  const target = dayNumber(iso) - dayNumber(meta.history.first);
+  const lastWeekDay = target - 7;
+  const needsNextDay = start + stay > DAY ? 1 : 0;
+  const lastWeek =
+    lastWeekDay >= 0 && lastWeekDay + needsNextDay <= situation.lastOffset
+      ? situation.hit(rows, lastWeekDay, start, stay)
+      : null;
+
+  const days = situation.windowDays(start, stay);
+  const weekday = new Date(dayNumber(iso) * MS_PER_DAY).getUTCDay();
+  const first = dayNumber(meta.history.first);
+  const sameWeekday = days.filter((d) => new Date((first + d) * MS_PER_DAY).getUTCDay() === weekday);
+  const sameWeekdayK = sameWeekday.filter((d) => situation.hit(rows, d, start, stay)).length;
+
+  const counts = new Map<string, number>();
+  for (const d of days) {
+    for (const kind of situation.kindsInWindow(rows, d, start, stay)) {
+      const name = meta.types[kind];
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  const rules = [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  return { lastWeek, sameWeekdayK, sameWeekdayN: sameWeekday.length, rules };
+}
+
+/** Every ticket at one exact address, on any day, and the last one written. */
+export function addressEvidence(block: BlockFile, addressIndex: number): AddressEvidence {
+  const seen = block.tickets.filter((t) => t[3] === addressIndex);
+  if (seen.length === 0) return { tickets: 0, days: 0, lastDay: null, lastMinute: null };
+  const last = seen.reduce((a, b) => (b[0] > a[0] || (b[0] === a[0] && b[1] > a[1]) ? b : a));
+  return {
+    tickets: seen.length,
+    days: new Set(seen.map((t) => t[0])).size,
+    lastDay: last[0],
+    lastMinute: last[1],
+  };
+}

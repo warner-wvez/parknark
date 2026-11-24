@@ -11,7 +11,7 @@ officers ticketed a place and which rules people were ticketed for there.
 |---|---|---|
 | 1. Repo skeleton | Settings, tests, commit gate, docs | Built 2026-11-24 |
 | 2. Numbers for one block | Ora's ticket files in, the chance for one block out | Built 2026-11-24 for 200 E Ohio St |
-| 3. One card on the map | The card on the Illinois map, with the dock | In progress |
+| 3. One card on the map | The card on the Illinois map, with the dock | Built 2026-11-24, waiting on Warner's look |
 | 4. Widen | Every block, quiet hours, nearby blocks, the stats page, officers | Not started |
 | 5. Final test | 14 fresh days, weekdays and weekends | About December 7 |
 
@@ -42,7 +42,11 @@ History starts 2026-08-08. On 2026-11-24 the files held 501,962 tickets from Aug
 ```bash
 uv run pytest -q                    # all tests
 uv run python -m parknark all       # download, build, check, publish to out/
+cd web && npm install && npm run dev   # the app at http://localhost:3000
 ```
+
+The map key works from `localhost`, not `127.0.0.1`. Put it in `web/.env.local` (see
+`web/.env.example`).
 
 ## Repo map
 

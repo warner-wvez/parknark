@@ -31,4 +31,37 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
 - **Raw files** are kept per version under their fingerprint, so late changes to recent days can
   be measured.
 - **The app's math** runs in the browser so any start time and stay works. Python publishes
-  check cards, and the app's math must reproduce them.
+  check cards, and the app's math must reproduce them (`npm test` in `web/`). When no nearby
+  block has enough history, the app shows no estimate, where Python would use a citywide rate.
+- **Address search** matches the ticket files' own addresses, because MapTiler's search returns
+  Chicago streets without house numbers. MapTiler is used for place names only, inside Illinois.
+- **Map key:** Ora's MapTiler key answers from `localhost` and refuses `127.0.0.1`. A public
+  host needs its address added to the key, or its own key.
+- **Next.js writes no AGENTS.md** (`agentRules: false`), so no file for coding agents lands in
+  the repo. MapLibre's worker is copied into `public/maplibre/` before dev and build, because the
+  bundler does not follow MapLibre's own worker path.
+- **Late changes:** days that came through Ora's nightly pull (Nov 16 to 20) changed 0% to 2.6%
+  after their first pull. The large jumps (Nov 12 to 15, up to 48%) came from Ora's one-time
+  backfill on Nov 17. No weekend day has aged 7 days in the nightly flow yet; check again around
+  Dec 1 before fixing the final test date.
+- **Laws of UX pass (step 3):** stay buttons, time links, and the close button are 44 px tall on
+  phones (Fitts); the latest-tickets list carries the same blue dot as the map (uniform
+  connectedness); the map keeps the picked block in the part the panel does not cover. With
+  Ora's eight sizes, the percent tops out at 20 px (24 on phones).
+
+## 2026-11-24: step 3 review fixes
+
+- **Folders:** `web/src/features/<name>/` per feature, with shared UI in
+  `features/shared/components/ui` (the shadcn folder name, no shadcn components yet) and helpers
+  with no UI in `lib/`. The page component loads the data and works out the card once; the card
+  parts only show it.
+- **Plain ticket names:** the card shows the city's 48 ticket types in plain words
+  (`ticket-names.ts`, keyed by the city's own wording). An unlisted type falls back to the city's.
+- **Search is forgiving:** "204 E Ohio" and "204 Ohio St" both find 204 E Ohio St. "Not ready
+  yet" shows only after Enter, never while typing.
+- **Ignore lines** for `raw/`, `data/`, and `reports/` are anchored to the repo root. Unanchored,
+  `data/` hid the app's `data` folders from git and from Tailwind.
+- **Map limits** are Illinois's own corners. A rectangle still shows slivers of the states next
+  door; the map carries Illinois tickets only.
+- **Not yet placed in the plan:** the meter rule ("the meter is free now") from the math section.
+  It belongs in step 4 with the other card additions.

@@ -1,0 +1,96 @@
+"use client";
+
+/** The card for one spot: when, how long, the percent, and the evidence behind it. */
+import { X } from "@phosphor-icons/react";
+import { motion, useReducedMotion } from "framer-motion";
+import { useParkDataContext } from "../context/park-data";
+import type { CardAction, When } from "../hooks/use-card-state";
+import type { ChanceResult } from "../hooks/use-chance";
+import { isoOfOffset } from "../lib/chance";
+import { addressLabel } from "../lib/format";
+import type { Spot } from "../lib/search";
+import { EvidenceList } from "./evidence-list";
+import { PercentBlock } from "./percent-block";
+import { RecentTickets } from "./recent-tickets";
+import { RulesList } from "./rules-list";
+import { StayPicker } from "./stay-picker";
+import { WhenControls } from "./when-controls";
+
+type Props = {
+  spot: Spot;
+  result: ChanceResult | null;
+  when: When;
+  day: string | null;
+  start: number | null;
+  stay: number;
+  dispatch: (action: CardAction) => void;
+};
+
+export function ChanceCard({ spot, result, when, day, start, stay, dispatch }: Props) {
+  const { meta, blocks } = useParkDataContext();
+  const block = blocks[spot.blockIndex];
+  const reduceMotion = useReducedMotion();
+  const dateOf = (offset: number) => isoOfOffset(meta, offset);
+
+  return (
+    <motion.article
+      key={`${spot.blockIndex}-${spot.label}`}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.18 }}
+      className="flex flex-col gap-4"
+      aria-label={`Ticket chance at ${addressLabel(spot.label)}`}
+    >
+      <header className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="text-title font-bold text-ink">{addressLabel(spot.label)}</h2>
+          <p className="text-meta text-gray">
+            Block used: {addressLabel(block.block)}, both sides, cross street to cross street
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close this spot"
+          onClick={() => dispatch({ type: "clear" })}
+          className="-mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-sm text-gray focus-visible:outline-2 focus-visible:outline-blue max-sm:size-11"
+        >
+          <X size={18} weight="bold" aria-hidden />
+        </button>
+      </header>
+
+      <div className="flex flex-col gap-2">
+        <WhenControls when={when} day={day} start={start} step={meta.step_minutes} dispatch={dispatch} />
+        <StayPicker
+          quick={meta.quick_minutes}
+          min={meta.min_minutes}
+          step={meta.step_minutes}
+          stay={stay}
+          onChange={(value) => dispatch({ type: "stay", stay: value })}
+        />
+      </div>
+
+      {result && day !== null && start !== null ? (
+        <>
+          <PercentBlock chance={result.chance} start={start} stay={stay} />
+          <EvidenceList
+            spot={spot}
+            address={result.address}
+            chance={result.chance}
+            evidence={result.evidence}
+            day={day}
+            historyFirst={meta.history.first}
+            dateOf={dateOf}
+            m={meta.m}
+            distance={meta.distance_m}
+          />
+          {!result.chance.holiday && (
+            <RulesList rules={result.evidence.rules} group={result.chance.group} start={start} stay={stay} />
+          )}
+          <RecentTickets tickets={result.recent} addresses={block.addresses} types={meta.types} dateOf={dateOf} />
+        </>
+      ) : (
+        <p className="text-body text-gray">Finding the time in Chicago.</p>
+      )}
+    </motion.article>
+  );
+}

@@ -1,0 +1,62 @@
+/*
+  ParkNark theme: the one file to swap.
+  Typography is Ora's (system font stack and its eight sizes, larger on phones).
+  Colors, corners, shadows, and borders come from the Notion extract (notion.com, dembrandt),
+  as a trial. Tailwind's own palette is cleared so nothing outside this file can be used.
+*/
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+
+  --text-badge: 11px;
+  --text-meta: 12px;
+  --text-ctl: 12px;
+  --text-chip: 12px;
+  --text-body: 13px;
+  --text-row: 14px;
+  --text-title: 17px;
+  --text-time: 20px;
+
+  /* Notion: primary blue, text, warm gray, light blue surface, dark blue on surface */
+  --color-blue: #0075de;
+  --color-blue-deep: #005bab;
+  --color-surface: #e6f3fe;
+  --color-ink: rgba(0, 0, 0, 0.95);
+  --color-gray: #615d59;
+  --color-white: #ffffff;
+  --color-line: rgba(0, 0, 0, 0.1);
+  /* Notion green-600, the stats button (4.87:1 with a white icon) */
+  --color-green: #14832b;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-full: 9999px;
+
+  /* Notion's 1px border, drawn inside the box so it never changes the layout */
+  --shadow-line: inset 0 0 0 1px var(--color-line);
+  /* The white ring and thin border around a ticket dot, as on the map */
+  --shadow-dot: 0 0 0 2px var(--color-white), 0 0 0 3px var(--color-line);
+  --shadow-card: rgba(0, 0, 0, 0.01) 0px 0.175px 1.041px 0px, rgba(0, 0, 0, 0.02) 0px 0.8px 2.925px 0px,
+    rgba(0, 0, 0, 0.027) 0px 2.025px 7.847px 0px, rgba(0, 0, 0, 0.04) 0px 4px 18px 0px;
+  --shadow-raised: rgba(0, 0, 0, 0.008) 0px 0.667px 3.502px 0px, rgba(0, 0, 0, 0.016) 0px 2.933px 7.252px 0px,
+    rgba(0, 0, 0, 0.02) 0px 7.2px 14.462px 0px, rgba(0, 0, 0, 0.024) 0px 13.867px 28.348px 0px,
+    rgba(0, 0, 0, 0.03) 0px 23.333px 52.123px 0px, rgba(0, 0, 0, 0.04) 0px 36px 89px 0px;
+}
+
+/* Ora's phone sizes */
+@media (max-width: 640px) {
+  :root {
+    --text-meta: 14px;
+    --text-ctl: 14px;
+    --text-chip: 13px;
+    --text-body: 15px;
+    --text-row: 16px;
+    --text-title: 20px;
+    --text-time: 24px;
+  }
+}

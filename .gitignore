@@ -2,9 +2,9 @@
 docs/superpowers/
 
 # Rebuilt by running the commands
-raw/
-data/
-reports/
+/raw/
+/data/
+/reports/
 
 # Python and tools
 __pycache__/
