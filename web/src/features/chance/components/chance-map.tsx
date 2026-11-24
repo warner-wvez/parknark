@@ -4,9 +4,12 @@
  * The home screen: the Illinois map with the search and card panel over it. Holds the card's
  * state, works out the numbers once, and hands each part only what it shows.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
+import { X } from "@phosphor-icons/react";
+import { motion, useReducedMotion } from "framer-motion";
 import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
+import { cn } from "@/lib/cn";
 import { useParkDataContext } from "../context/park-data";
 import { useCardState } from "../hooks/use-card-state";
 import { useBlock } from "../hooks/use-block";
@@ -26,6 +29,9 @@ import { StartHint } from "./start-hint";
 import { TicketMap, type MapPoint, type ShadedPoint } from "./ticket-map";
 
 const DEFAULT_STAY = 60;
+const NO_POINTS: MapPoint[] = [];
+const MOVE_MS = 550;
+const MOVE_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function ChanceMap() {
   const { meta, example, mapKey } = useParkDataContext();
@@ -37,6 +43,31 @@ export function ChanceMap() {
   const now = useChicagoNow(meta.step_minutes);
   const panelRef = useRef<HTMLElement>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
+  // The city line opens as its own screen; nothing else shows until it is closed.
+  const [introOpen, setIntroOpen] = useState(true);
+  // While the box moves into the corner, the map and the glass's bending filter hold still, so
+  // the move has the main thread to itself. Then the map moves to the block.
+  const [moving, setMoving] = useState(false);
+  const [settled, setSettled] = useState(false);
+  const close = () => {
+    setIntroOpen(false);
+    setMoving(true);
+    window.setTimeout(() => {
+      setMoving(false);
+      setSettled(true);
+    }, MOVE_MS + 50);
+  };
+  const reduceMotion = useReducedMotion();
+  useEffect(() => {
+    if (!introOpen) return;
+    bannerRef.current?.focus();
+    // Escape closes the top box only: with "How does this work?" open, it closes that first.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [introOpen]);
 
   const day = state.when.mode === "now" ? (now?.day ?? null) : state.when.day;
   const start = state.when.mode === "now" ? (now?.minute ?? null) : state.when.start;
@@ -78,49 +109,87 @@ export function ChanceMap() {
   const pick = (spot: NonNullable<typeof state.spot>) => dispatch({ type: "pick", spot });
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden">
+    <main className="relative h-dvh w-full overflow-hidden" data-intro={introOpen ? "open" : undefined}>
       {/*
         The banner and the panel stack down the screen with the map showing around them. On a
         phone the banner sits at the top and the panel at the bottom; on a computer the panel
         hangs under the banner on the left, and the banner stops short of the zoom buttons.
       */}
-      <div className="pointer-events-none absolute inset-x-2 top-2 bottom-[112px] z-10 flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3">
-        <div ref={bannerRef} className="pointer-events-auto shrink-0 sm:self-start">
-          <GlassEffect frost="text" className="flex-col rounded-md px-4 py-3 font-normal">
-            <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} />
-          </GlassEffect>
-        </div>
-        <aside
-          ref={panelRef}
-          aria-label="Ticket chance"
-          className="pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:mt-auto max-sm:max-h-[45dvh] sm:w-[380px]"
+      <div
+        className={cn(
+          "pointer-events-none absolute z-10 flex flex-col",
+          introOpen
+            ? "inset-0 items-center justify-center p-4"
+            : "inset-x-2 top-2 bottom-[112px] gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
+        )}
+      >
+        {/*
+          One element for both places: centered as the opening screen, then, once closed, it
+          moves and reshapes into the banner over the search. Staying the same element keeps
+          the rotating numbers going through the move.
+        */}
+        <motion.div
+          ref={bannerRef}
+          layout
+          transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}
+          role={introOpen ? "dialog" : undefined}
+          aria-modal={introOpen ? true : undefined}
+          aria-label={introOpen ? "ParkNark" : undefined}
+          tabIndex={introOpen ? -1 : undefined}
+          className={cn("pointer-events-auto shrink-0 outline-none", introOpen ? "w-full max-w-[520px]" : "sm:self-start")}
         >
-          <div className="shrink-0 p-4 pb-2">
-            <SearchBox onPick={pick} />
-          </div>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
-            {state.spot ? (
-              <ChanceCard
-                spot={state.spot}
-                blockState={blockState}
-                nearby={listed}
-                onNearbyToggle={setNearbyOpen}
-                example={state.example}
-                result={result}
-                when={state.when}
-                day={day}
-                start={start}
-                stay={state.stay}
-                dispatch={dispatch}
-              />
-            ) : (
-              <StartHint onPick={pick} />
+          <GlassEffect frost="text" still={moving} className={cn("flex-col rounded-md font-normal", introOpen ? "px-6 py-5" : "px-4 py-3")}>
+            <motion.div layout="position" transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}>
+              <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} full={introOpen} />
+            </motion.div>
+            {introOpen && (
+              <button
+                type="button"
+                aria-label="Close and see the map"
+                onClick={close}
+                className="absolute -top-2 -right-3 grid size-11 place-items-center rounded-sm text-gray focus-visible:outline-2 focus-visible:outline-blue"
+              >
+                <X size={18} weight="bold" aria-hidden />
+              </button>
             )}
-          </div>
-        </aside>
+          </GlassEffect>
+        </motion.div>
+        {!introOpen && (
+          <motion.aside
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: reduceMotion ? 0 : 0.35 }}
+            ref={panelRef}
+            aria-label="Ticket chance"
+            className="pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:mt-auto max-sm:max-h-[45dvh] sm:w-[380px]"
+          >
+            <div className="shrink-0 p-4 pb-2">
+              <SearchBox onPick={pick} />
+            </div>
+            <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
+              {state.spot ? (
+                <ChanceCard
+                  spot={state.spot}
+                  blockState={blockState}
+                  nearby={listed}
+                  onNearbyToggle={setNearbyOpen}
+                  example={state.example}
+                  result={result}
+                  when={state.when}
+                  day={day}
+                  start={start}
+                  stay={state.stay}
+                  dispatch={dispatch}
+                />
+              ) : (
+                <StartHint onPick={pick} />
+              )}
+            </div>
+          </motion.aside>
+        )}
       </div>
       {/* After the panel, so the keyboard reaches the search and the card before the map. */}
-      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={points} nearby={nearbyPoints} panelRef={panelRef} bannerRef={bannerRef} />
+      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={settled ? points : NO_POINTS} nearby={nearbyPoints} panelRef={panelRef} bannerRef={bannerRef} />
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>
   );

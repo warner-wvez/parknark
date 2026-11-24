@@ -243,3 +243,18 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
 - **Copying the line** no longer picks up the screen-reader text or the melted-away words.
 - **Glass moved to shared:** `glass-effect.tsx` and `glass-filter.tsx` now live in
   `features/shared/components/ui/`, since two features use them.
+
+## 2026-11-24: the city line opens as its own screen
+
+- **Opening screen (Warner's ask):** the page opens on the city line alone, in a glass box in the
+  middle of the map, with an X. Nothing else shows until it is closed: no search, card, dock, or
+  ticket dots. The X, or Escape, closes it, and the same box moves and reshapes into the banner
+  in the top-left corner over the search while the panel and dock fade in. Staying one element
+  keeps the rotating numbers going through the move. On the opening screen every line shows,
+  phones included; the banner keeps its shorter phone form.
+- **It shows on every visit,** shared links included, since it is the first statement the app
+  makes. Escape closes the top box only, so "How does this work?" closes before the screen under it.
+- **A smooth move:** in testing, the map re-centering and the glass's SVG bending filter (drawn
+  on the main thread) froze the move for most of its 0.55 seconds. The map now waits until the
+  move ends, and the bending filter is off during it; the move runs at about 50 frames a second
+  even in a browser with no graphics card.

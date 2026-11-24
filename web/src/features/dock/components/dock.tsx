@@ -13,7 +13,8 @@ const ICONS = { Home: House, Data: ChartBar } as const;
 export function Dock() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="fixed bottom-4 left-1/2 z-20 -translate-x-1/2">
+    // Hidden while the home page shows its opening screen (data-intro="open" on the page).
+    <nav aria-label="Main" className="fixed bottom-4 left-1/2 z-20 -translate-x-1/2 [body:has([data-intro=open])_&]:hidden">
       <GlassEffect className="rounded-[24px] p-3 hover:rounded-[32px] hover:p-4">
         <ul className="flex items-center justify-center gap-2">
           {DOCK_ITEMS.map((item) => {

@@ -17,9 +17,13 @@ const FROST = {
   text: { blur: "blur(10px)", wash: "rgba(255, 255, 255, 0.6)" },
 } as const;
 
-type Props = { children: ReactNode; className?: string; frost?: keyof typeof FROST };
+/**
+ * `still` drops the bending filter while the glass moves or resizes: it is an SVG filter, which
+ * the browser redraws on the main thread every frame, and the move stutters with it on.
+ */
+type Props = { children: ReactNode; className?: string; frost?: keyof typeof FROST; still?: boolean };
 
-export function GlassEffect({ children, className, frost = "light" }: Props) {
+export function GlassEffect({ children, className, frost = "light", still = false }: Props) {
   return (
     <div
       className={cn(
@@ -33,7 +37,7 @@ export function GlassEffect({ children, className, frost = "light" }: Props) {
     >
       <div
         className="absolute inset-0 z-0 overflow-hidden [border-radius:inherit]"
-        style={{ backdropFilter: FROST[frost].blur, filter: "url(#glass-distortion)", isolation: "isolate" }}
+        style={{ backdropFilter: FROST[frost].blur, filter: still ? "none" : "url(#glass-distortion)", isolation: "isolate" }}
       />
       <div className="absolute inset-0 z-10 [border-radius:inherit]" style={{ background: FROST[frost].wash }} />
       <div

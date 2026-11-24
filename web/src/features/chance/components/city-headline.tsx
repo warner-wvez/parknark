@@ -22,7 +22,8 @@ import { dayText, monthDay } from "../lib/format";
 // The ticker lands on the new number 2.5 s after the switch, so each value then holds for 4.5 s.
 const ROTATE_MS = 7000;
 
-type Props = { now: ChicagoNow | null; onHowItWorks: () => void };
+/** `full`: the opening screen, stacked, every line shown even on a phone. */
+type Props = { now: ChicagoNow | null; onHowItWorks: () => void; full?: boolean };
 
 function HowButton({ onClick, className }: { onClick: () => void; className?: string }) {
   return (
@@ -39,7 +40,7 @@ function HowButton({ onClick, className }: { onClick: () => void; className?: st
   );
 }
 
-export function CityHeadline({ now, onHowItWorks }: Props) {
+export function CityHeadline({ now, onHowItWorks, full = false }: Props) {
   const { meta } = useParkDataContext();
   const { windows, tickets } = meta.city;
   const [index, setIndex] = useState(0);
@@ -65,7 +66,7 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
   return (
     <section
       aria-label="Parking tickets across Chicago"
-      className="flex flex-col gap-1 sm:flex-row sm:items-end sm:gap-8"
+      className={cn("flex flex-col gap-1", full ? "gap-3" : "sm:flex-row sm:items-end sm:gap-8")}
       onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
@@ -102,13 +103,13 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
           <NumberTicker value={windows[index].tickets} />
           <span aria-hidden> tickets.</span>
           {rate !== null && (
-            <span className="max-sm:hidden">
+            <span className={cn(!full && "max-sm:hidden")}>
               {about ? ` Right now officers usually write ${about} an hour.` : " Right now officers usually write almost none."}
             </span>
           )}{" "}
-          <HowButton onClick={onHowItWorks} className="sm:hidden" />
+          {!full && <HowButton onClick={onHowItWorks} className="sm:hidden" />}
         </p>
-        <p className="text-meta text-gray max-sm:hidden">
+        <p className={cn("text-meta text-gray", !full && "max-sm:hidden")}>
           I read all {countText(tickets)} tickets from {monthDay(meta.history.first)} to {dayText(meta.history.last)}.{" "}
           <HowButton onClick={onHowItWorks} />
         </p>
