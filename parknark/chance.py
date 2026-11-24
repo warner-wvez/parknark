@@ -144,7 +144,7 @@ class Situation:
             found += [kind for minute, kind in zip(minutes, kinds) if lo <= minute < hi]
         return found
 
-    def k(self, block, start, stay):
+    def days_with_ticket(self, block, start, stay):
         return sum(1 for d in self.window_days(start, stay) if self.hit(block, d, start, stay))
 
 
@@ -200,7 +200,7 @@ def chance(history, block, day, start, stay, at=None):
     n = len(situation.window_days(start, stay))
     if n == 0:
         raise ValueError(f"no {group} days in the history")
-    k = situation.k(block, start, stay)
+    k = situation.days_with_ticket(block, start, stay)
 
     center = history.centers.get(block, at)
     if center is None:
@@ -211,7 +211,7 @@ def chance(history, block, day, start, stay, at=None):
         if other != block and meters_between(center, history.centers[other]) <= settings.distance_m
     ]
     if neighbors:
-        nearby_rate = sum(situation.k(o, start, stay) for o in neighbors) / (len(neighbors) * n)
+        nearby_rate = sum(situation.days_with_ticket(o, start, stay) for o in neighbors) / (len(neighbors) * n)
     else:
         nearby_rate = _citywide_rate(situation, n, start, stay)
     estimate = (k + settings.m * nearby_rate) / (n + settings.m)
@@ -222,7 +222,7 @@ def _citywide_rate(situation, n, start, stay):
     blocks = situation.qualified
     if not blocks:
         return 0.0
-    return sum(situation.k(b, start, stay) for b in blocks) / (len(blocks) * n)
+    return sum(situation.days_with_ticket(b, start, stay) for b in blocks) / (len(blocks) * n)
 
 
 def evidence(history, block, day, start, stay):
