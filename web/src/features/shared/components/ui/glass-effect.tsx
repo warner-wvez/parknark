@@ -15,6 +15,10 @@ export const SPRING = "cubic-bezier(0.175, 0.885, 0.32, 2.2)";
 const FROST = {
   light: { blur: "blur(3px)", wash: "rgba(255, 255, 255, 0.25)" },
   text: { blur: "blur(10px)", wash: "rgba(255, 255, 255, 0.6)" },
+  // Over a tile's own colored background: lets the color through and keeps the text readable.
+  tint: { blur: "blur(8px)", wash: "rgba(255, 255, 255, 0.42)" },
+  // Over a tile's own full-strength color: no wash, just the bend and the highlights.
+  clear: { blur: "blur(1px)", wash: "rgba(255, 255, 255, 0)" },
 } as const;
 
 /**

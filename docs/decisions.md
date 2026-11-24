@@ -283,3 +283,13 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   and by hour, and the busiest blocks for each range, so the page can sum any range it offers.
 - **Shared code:** the published-file types, the wording helpers, the plain ticket names, and the
   glass moved to `features/shared/`; `src/lib/out.ts` reads out/ for every loader.
+- **Animated tile backgrounds (Warner's ask, same day):** each bento tile now has a React Bits
+  shader background (Color Bends, Molten Metal, Gradient Waves; MIT + Commons Clause: fine inside
+  the app, not to resell the components) in Notion's accent colors, picked by what the tile is
+  about: blue for "Check your spot" and the city line, green for money, red and orange for the
+  most common ticket, yellow and orange for the busiest hour, purple and pink for the busiest block.
+  The small tiles run at full strength on their hue's dark 800 shade with a fade under white text;
+  a first try under the frosted glass washed the colors almost to white. The city line keeps a
+  light frost, since its green and blue figures would not read on dark color. The shaders draw at
+  1x, stop off screen and with reduced motion, and unmount when the bento closes (7 WebGL surfaces
+  open, 1 after). Color Bends adds three.js, loaded only with the bento.

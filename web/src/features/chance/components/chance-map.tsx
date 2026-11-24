@@ -10,6 +10,7 @@ import { ArrowRight, X } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { Sparkline } from "@/features/shared/components/charts/sparkline";
+import { TileBackground } from "@/features/shared/components/backgrounds/tile-background";
 import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
 import { cn } from "@/lib/cn";
 import { useParkDataContext } from "../context/park-data";
@@ -183,10 +184,13 @@ export function ChanceMap() {
           ref={bannerRef}
           layout
           transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}
-          className={cn("pointer-events-auto shrink-0", introOpen ? "col-span-2 sm:row-span-2" : "sm:self-start")}
+          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "col-span-2 sm:row-span-2" : "sm:self-start")}
         >
+          {introOpen && !closing && (
+            <TileBackground backdrop={{ kind: "bends", base: "#f2f9ff", colors: ["#0075de", "#9849e8", "#2a9d99"] }} />
+          )}
           <GlassEffect
-            frost="text"
+            frost={introOpen && !closing ? "tint" : "text"}
             still={moving}
             className={cn("flex-col rounded-md font-normal", introOpen ? "h-full px-6 py-5" : "px-4 py-3")}
             innerClassName={introOpen ? "flex h-full flex-col justify-between gap-4" : undefined}
