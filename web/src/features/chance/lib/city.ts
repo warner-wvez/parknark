@@ -1,27 +1,10 @@
 /** Words and numbers for the line about the whole city. */
-import { dayGroup, dayNumber } from "./chance";
-import { monthDay, weekdayName } from "./format";
+import { dayGroup } from "./chance";
 import type { CityWindow, Meta } from "../types";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "Nov 16 to 22", or "Oct 30 to Nov 5" across a month. */
-export function rangeText(first: string, last: string): string {
-  const [, m1] = first.split("-").map(Number);
-  const [, m2, d2] = last.split("-").map(Number);
-  return m1 === m2 ? `${monthDay(first)} to ${d2}` : `${monthDay(first)} to ${MONTHS[m2 - 1]} ${d2}`;
-}
-
-/**
- * When a window's tickets were written. "yesterday" and "in the last 3 days" only when the newest
- * day in the files really is yesterday in Chicago; otherwise the dates, so a late file never reads
- * as fresh.
- */
-export function windowLabel(window: CityWindow, today: string | null): string {
-  const fresh = today !== null && dayNumber(window.last) === dayNumber(today) - 1;
-  if (fresh) return window.days === 1 ? "yesterday" : `in the last ${window.days} days`;
-  if (window.days === 1) return `on ${weekdayName(window.last)}, ${monthDay(window.last)}`;
-  return `from ${rangeText(window.first, window.last)}`;
+/** "in the last 7 days". The days end on the newest day in the files, which the page dates. */
+export function windowLabel(window: CityWindow): string {
+  return `in the last ${window.days} days`;
 }
 
 export function dollarsText(amount: number): string {

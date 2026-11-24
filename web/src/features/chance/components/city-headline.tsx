@@ -1,21 +1,26 @@
 "use client";
 
 /**
- * The whole city first: how much Chicago made in parking tickets over the last day, 3 days, or
- * 7 days. Hovering the line steps through the three; a tap or Enter on the dates does the same.
+ * The whole city first: how much Chicago made in parking tickets in the last 7 and 30 days. The
+ * line switches between them on its own; the dollars and the count tick to each new value and the
+ * days melt. It holds still while the pointer or keyboard focus is on it, stops for good once the
+ * days are tapped (a way to stop moving content, WCAG 2.2.2), and never moves with reduced motion.
  * Under it, how many tickets officers usually write in this hour, and how much history is behind
  * every number, with the door to how it all works. Phones keep only the count and the door, so the
  * percent for the visitor's spot still fits on the first screen; the door holds the rest.
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useReducedMotion } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
 import { MorphingText } from "@/features/shared/components/ui/morphing-text";
+import { NumberTicker } from "@/features/shared/components/ui/number-ticker";
 import { cn } from "@/lib/cn";
 import type { ChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { useParkDataContext } from "../context/park-data";
 import { aboutText, countText, dollarsText, usualPerHour, windowLabel } from "../lib/city";
 import { dayText, monthDay } from "../lib/format";
 
-const STEP_MS = 2200;
+// The ticker takes about 4 s to settle on a jump of millions, so each value then holds for about 3 s.
+const ROTATE_MS = 7000;
 
 type Props = { now: ChicagoNow | null; onHowItWorks: () => void };
 
@@ -38,42 +43,51 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
   const { meta } = useParkDataContext();
   const { windows, tickets } = meta.city;
   const [index, setIndex] = useState(0);
-  const timer = useRef<number | null>(null);
+  const [held, setHeld] = useState(false);
+  const [stopped, setStopped] = useState(false);
+  const reduceMotion = useReducedMotion();
 
-  const today = now?.day ?? null;
-  const labels = useMemo(() => windows.map((w) => `${windowLabel(w, today)}.`), [windows, today]);
+  const labels = useMemo(() => windows.map((w) => `${windowLabel(w)}.`), [windows]);
   const amounts = useMemo(() => windows.map((w) => dollarsText(w.fines)), [windows]);
   const counts = useMemo(() => windows.map((w) => countText(w.tickets)), [windows]);
-
   const next = () => setIndex((i) => (i + 1) % windows.length);
-  const stop = () => {
-    if (timer.current !== null) window.clearInterval(timer.current);
-    timer.current = null;
-  };
-  const start = (event: PointerEvent) => {
-    if (event.pointerType !== "mouse" || timer.current !== null) return;
-    next();
-    timer.current = window.setInterval(next, STEP_MS);
-  };
-  useEffect(() => stop, []);
+
+  useEffect(() => {
+    if (reduceMotion || held || stopped || windows.length < 2) return;
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % windows.length), ROTATE_MS);
+    return () => window.clearInterval(id);
+  }, [reduceMotion, held, stopped, windows.length]);
 
   const rate = now ? usualPerHour(meta, now.day, now.minute) : null;
   const about = rate === null ? null : aboutText(rate);
+  if (windows.length === 0) return null;
 
   return (
-    <section aria-label="Parking tickets across Chicago" className="flex flex-col gap-1">
-      <h1 className="text-title font-bold text-ink" onPointerEnter={start} onPointerLeave={stop}>
+    <section
+      aria-label="Parking tickets across Chicago"
+      className="flex flex-col gap-1"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setHeld(false)}
+    >
+      <h1 className="text-title font-bold text-ink">
         <span className="sr-only">
           Chicago made {amounts[index]} in parking tickets {labels[index]}
         </span>
         <span aria-hidden>Chicago made </span>
-        <MorphingText texts={amounts} index={index} className="text-blue" />
+        <span aria-hidden className="text-green">
+          $<NumberTicker value={windows[index].fines} />
+        </span>
         {/* A fixed break, so the sentence never re-wraps while the numbers change. */}
         <br aria-hidden />
         <span aria-hidden>in parking tickets </span>
         <button
           type="button"
-          onClick={next}
+          onClick={() => {
+            setStopped(true);
+            next();
+          }}
           aria-label={`Show tickets ${labels[(index + 1) % labels.length].slice(0, -1)}`}
           className="rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
         >
@@ -83,7 +97,7 @@ export function CityHeadline({ now, onHowItWorks }: Props) {
       <p className="text-meta text-gray">
         <span className="sr-only">That&rsquo;s {counts[index]} tickets.</span>
         <span aria-hidden>That&rsquo;s </span>
-        <MorphingText texts={counts} index={index} />
+        <NumberTicker value={windows[index].tickets} />
         <span aria-hidden> tickets.</span>
         {rate !== null && (
           <span className="max-sm:hidden">

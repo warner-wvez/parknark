@@ -64,5 +64,5 @@ The map key works from `localhost`, not `127.0.0.1`. Put it in `web/.env.local` 
 
 [PolyForm Noncommercial 1.0.0](LICENSE).
 
-The morphing text in the city line is adapted from [Magic UI](https://magicui.design)'s
-MorphingText (MIT license).
+The morphing text and the number ticker in the city line are adapted from
+[Magic UI](https://magicui.design)'s MorphingText and NumberTicker (MIT license).

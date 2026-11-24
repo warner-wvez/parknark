@@ -137,3 +137,19 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   fit at 320 px.
 - **Changing numbers sit on the text baseline,** so the count lines up with the words around it
   next to the taller phone tap target.
+
+## 2026-11-24: the city line moves on its own
+
+- **Last 7 and 30 days, in plain words (Warner's call):** the line reads "Chicago made $2,510,005
+  in parking tickets in the last 7 days." and "...$9,720,254... in the last 30 days." It
+  replaces the 1-day and 3-day steps and the dates. The days end on the newest day in the files
+  (Sunday, Nov 22 today); the "I read all..." line and the door give that date. A window longer
+  than the history is left out.
+- **It runs without hovering:** the line switches every 7 seconds. The dollars and the ticket
+  count tick to each new value with Magic UI's NumberTicker (MIT, adapted to framer-motion); the
+  days still melt with MorphingText. The ticker needs about 4 seconds to settle on a jump of
+  millions, so each value then holds for about 3.
+- **Ways to hold it still:** it pauses while the mouse or keyboard focus is on it, stops for good
+  once the days are tapped (moving content needs a way to stop, WCAG 2.2.2), and stays on the
+  7 days with reduced motion.
+- **Dollars in the theme's green** (#14832b, 4.87:1 on white).
