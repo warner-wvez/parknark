@@ -1,0 +1,55 @@
+# Every knob ParkNark uses, in one place. See docs/decisions.md for why each value is what it is.
+
+[source]
+# Ora's nightly ticket files, read by URL. ParkNark never pulls tickets from the city itself.
+base_url = "https://warner-wvez.github.io/Ora/chicago-officers"
+# Ora re-pulls this many recent days every night, so a recent day's file can change.
+repull_days = 7
+
+[history]
+# Warner's ruling (2026-11-23): the source holds every ticket from this date on.
+start = "2026-08-08"
+
+[days]
+# City of Chicago holidays (City Clerk closings list, checked 2026-11-24). Left out of the history.
+holidays = [
+  "2026-01-01", "2026-01-19", "2026-02-12", "2026-02-16", "2026-03-02",
+  "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-10-12",
+  "2026-11-11", "2026-11-26", "2026-12-25",
+]
+
+[season]
+# Street sweeping runs April through November (city schedule u5ai-3efk).
+# Outside these months, sweeping tickets are left out of the history.
+sweeping_months = [4, 5, 6, 7, 8, 9, 10, 11]
+sweeping_types = ["STREET CLEANING"]
+
+[stay]
+quick_minutes = [30, 60, 120, 240]
+min_minutes = 10
+# Start times and stays move in steps of this many minutes.
+step_minutes = 10
+
+[nearby]
+distance_m = 300
+# The correction: (k + m * nearby_rate) / (n + m). Tuned on history only, then frozen.
+m = 20
+# A block needs this many tickets in its history to count as a neighbor.
+# Below it, the card says "little history here".
+min_block_tickets = 10
+
+[checks]
+# A run stops and publishes nothing when more than this share of tickets has no readable address.
+max_unreadable_share = 0.05
+
+[proof]
+# A stated percent must land within this many points of what happened, in every scored range.
+bar_points = 5.0
+# A range is scored when it has at least this many cases.
+min_cases = 100
+# "These are quiet ticketing hours" must be right this share of the time.
+quiet_hours_right = 0.9
+
+[thin_path]
+# The one block the first build publishes, before every block is widened in.
+block = "200 E OHIO ST"

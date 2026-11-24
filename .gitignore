@@ -1,0 +1,24 @@
+# Specs, plans, handoffs, and run notes stay local (copies go to ~/Downloads)
+docs/superpowers/
+
+# Rebuilt by running the commands
+raw/
+data/
+reports/
+
+# Python and tools
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+
+# Web app
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo
+web/public/data/
+
+# macOS
+.DS_Store
