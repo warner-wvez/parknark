@@ -134,3 +134,32 @@ def test_raw_files_are_kept_as_downloaded_and_every_version_is_fingerprinted(tmp
     # The newest version is the one used: 2 tickets on the last day instead of 3.
     block = json.loads((project / "out" / "blocks" / "200-e-ohio-st.json").read_text())
     assert len(block["tickets"]) == 41
+
+
+def test_city_totals_count_every_ticket_and_its_fine_over_the_last_days(tmp_path):
+    # Each day: 4 readable tickets with fines 70 + 60 + 70 + 60 = $260. The first day (Aug 8)
+    # also has one unreadable address, which is still a ticket and still a $70 fine.
+    project, _ = make_project(tmp_path)
+    assert run_all(project).returncode == 0
+    city = json.loads((project / "out" / "meta.json").read_text())["city"]
+    assert city["tickets"] == 14 * 4 + 1
+    assert city["windows"] == [
+        {"days": 1, "first": "2026-08-21", "last": "2026-08-21", "tickets": 4, "fines": 260.0},
+        {"days": 3, "first": "2026-08-19", "last": "2026-08-21", "tickets": 12, "fines": 780.0},
+        {"days": 7, "first": "2026-08-15", "last": "2026-08-21", "tickets": 28, "fines": 1820.0},
+    ]
+
+
+def test_city_hourly_rate_is_the_average_over_days_like_today(tmp_path):
+    # Aug 8 to 21, 2026 holds 10 weekdays and 2 Saturdays (Aug 8 and 15).
+    project, _ = make_project(tmp_path)
+    assert run_all(project).returncode == 0
+    hourly = json.loads((project / "out" / "meta.json").read_text())["city"]["hourly"]
+    weekday = hourly["weekday"]
+    assert weekday["in_season"][10] == 2.0  # 10:15 and 10:20 every weekday
+    assert weekday["in_season"][11] == 1.0  # the 11:00 street cleaning ticket
+    assert weekday["in_season"][12] == 0.0
+    assert weekday["out_of_season"][11] == 0.0  # street cleaning left out of season
+    assert weekday["out_of_season"][14] == 1.0
+    assert hourly["saturday"]["in_season"][12] == 0.5  # the noon ticket on Aug 8 only
+    assert len(weekday["in_season"]) == 24

@@ -33,6 +33,7 @@ class Ticket:
     type: str
     lat: float | None
     lng: float | None
+    fine: float = 0.0  # dollars, as written on the ticket
 
 
 @dataclass(frozen=True)

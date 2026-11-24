@@ -6,6 +6,7 @@ checks.json cards worked out here, which the app's own math must reproduce exact
 """
 
 import re
+from collections import defaultdict
 from datetime import date, timedelta
 
 from parknark.chance import DAY, address_evidence, chance, day_group, evidence, meters_between
@@ -19,7 +20,57 @@ def slug(block):
     return re.sub(r"[^a-z0-9]+", "-", block.lower()).strip("-")
 
 
-def meta(history, settings, types, blocks):
+CITY_WINDOWS = (1, 3, 7)
+
+
+def city(tickets, settings, first, last):
+    """The whole city: every ticket, readable address or not.
+
+    `windows` holds the tickets and fines written over the last 1, 3, and 7 days in the files.
+    Fines are what was written on the tickets, not money collected. `hourly` is the average number
+    of tickets written in each hour of the day, over past days like the user's (same day group,
+    holidays left out), with street cleaning left out for days outside the sweeping season.
+    """
+    windows = []
+    for days in CITY_WINDOWS:
+        start = last - timedelta(days=days - 1)
+        inside = [t for t in tickets if start <= t.day <= last]
+        windows.append({
+            "days": days,
+            "first": start.isoformat(),
+            "last": last.isoformat(),
+            "tickets": len(inside),
+            "fines": round(sum(t.fine for t in inside), 2),
+        })
+
+    matching = defaultdict(int)
+    day = first
+    while day <= last:
+        if day not in settings.holidays:
+            matching[day_group(day)] += 1
+        day += timedelta(days=1)
+    counts = {
+        group: {"in_season": [0] * 24, "out_of_season": [0] * 24}
+        for group in ("weekday", "saturday", "sunday")
+    }
+    for t in tickets:
+        if t.day in settings.holidays or not first <= t.day <= last:
+            continue
+        hours = counts[day_group(t.day)]
+        hours["in_season"][t.minute // 60] += 1
+        if t.type not in settings.sweeping_types:
+            hours["out_of_season"][t.minute // 60] += 1
+    hourly = {
+        group: {
+            season: [round(c / matching[group], 1) if matching[group] else 0.0 for c in values]
+            for season, values in hours.items()
+        }
+        for group, hours in counts.items()
+    }
+    return {"tickets": len(tickets), "windows": windows, "hourly": hourly}
+
+
+def meta(history, settings, types, blocks, city_totals):
     return {
         "history": {"first": history.first_day.isoformat(), "last": history.last_day.isoformat()},
         "holidays": sorted(d.isoformat() for d in settings.holidays),
@@ -33,6 +84,7 @@ def meta(history, settings, types, blocks):
         "quick_minutes": list(settings.quick_minutes),
         "types": types,
         "blocks": blocks,
+        "city": city_totals,
     }
 
 
@@ -145,9 +197,10 @@ def address_cards(history, block_data):
     return out
 
 
-def outputs(history, settings, types, blocks):
+def outputs(history, settings, types, blocks, tickets):
     """Every file for out/, as name -> JSON-ready value."""
-    files = {"meta.json": meta(history, settings, types, blocks)}
+    totals = city(tickets, settings, history.first_day, history.last_day)
+    files = {"meta.json": meta(history, settings, types, blocks, totals)}
     checks, spots = [], []
     for block in blocks:
         data = block_file(history, settings, types, block)

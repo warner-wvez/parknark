@@ -58,7 +58,7 @@ def run_all(root, settings):
     tickets, types, unreadable = read_tickets(raw, files, settings.history_start, last, settings)
     history = History(tickets, settings.history_start, last, settings)
     blocks = [settings.thin_path_block]
-    publish(root, outputs(history, settings, types, blocks))
+    publish(root, outputs(history, settings, types, blocks, tickets))
 
     lines = [
         f"# ParkNark run {started:%Y-%m-%d %H:%M:%S}",

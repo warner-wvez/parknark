@@ -37,7 +37,7 @@ def read_tickets(raw_dir, files, first, last, settings):
             block = book.block_of(address)
             unreadable += block is None
             tickets.append(
-                Ticket(day, int(hh) * 60 + int(mm), block, address or "", types[kind], lat, lng)
+                Ticket(day, int(hh) * 60 + int(mm), block, address or "", types[kind], lat, lng, float(fine))
             )
 
     share = unreadable / len(tickets)
