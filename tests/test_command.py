@@ -219,3 +219,24 @@ def test_a_map_point_shared_by_many_streets_is_dropped(tmp_path):
     assert sorted(blocks_in_cells(project)) == ["200 E OHIO ST", "300 E OHIO ST"]
     report = sorted((project / "reports").glob("*.md"))[-1].read_text()
     assert "10 tickets on 1 map points shared by 5 or more streets" in report
+
+
+def test_stats_hold_every_day_by_ticket_type_and_the_busiest_blocks(tmp_path):
+    # Each day: two EXPIRED METER ($70), one COMMERCIAL LOADING ZONE ($60), one STREET CLEANING
+    # ($60); the first day adds one unreadable EXPIRED METER ($70).
+    project, _ = make_project(tmp_path)
+    assert run_all(project).returncode == 0
+    stats = json.loads((project / "out" / "stats.json").read_text())
+    first = stats["days"][0]
+    assert (first["day"], first["tickets"], first["fines"]) == ("2026-08-08", 5, 330.0)
+    assert sorted(first["types"]) == [[0, 3, 210.0], [1, 1, 60.0], [2, 1, 60.0]]
+    # By hour: 10:15 and 10:20, 11:00, the unreadable noon ticket, and 2:41 PM.
+    assert {h: n for h, n in enumerate(first["hours"]) if n} == {10: 2, 11: 1, 12: 1, 14: 1}
+    assert len(stats["days"]) == 14
+    # Busiest blocks, most tickets first, for each range the Data page offers: the Ohio block's
+    # 3 a day, then the block east of it with 1 a day.
+    assert [b[:3] for b in stats["blocks"]["all"]] == [["200 E OHIO ST", 42, 2660.0], ["300 E OHIO ST", 14, 980.0]]
+    assert [b[:3] for b in stats["blocks"]["7"]] == [["200 E OHIO ST", 21, 1330.0], ["300 E OHIO ST", 7, 490.0]]
+    assert "30" not in stats["blocks"]  # 14 days of history: no 30-day list
+    meta = json.loads((project / "out" / "meta.json").read_text())
+    assert meta["city"]["fines"] == 14 * 260.0 + 70.0

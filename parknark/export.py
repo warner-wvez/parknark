@@ -77,7 +77,57 @@ def city(tickets, settings, first, last):
         }
         for group, hours in counts.items()
     }
-    return {"tickets": len(tickets), "windows": windows, "hourly": hourly}
+    return {
+        "tickets": len(tickets),
+        "fines": round(sum(t.fine for t in tickets), 2),
+        "windows": windows,
+        "hourly": hourly,
+    }
+
+
+def stats(history, tickets, types, top_blocks=10):
+    """For the Data page: every day's tickets and fines, split by ticket type and by hour (so the
+    page can add up any of its date ranges), and the busiest blocks for each range, with their map
+    points. The ranges are the city line's (the last 7 and 30 days) plus all of the history."""
+    type_index = {name: i for i, name in enumerate(types)}
+    by_day = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
+    hours = defaultdict(lambda: [0] * 24)
+    for t in tickets:
+        if history.first_day <= t.day <= history.last_day:
+            cell = by_day[t.day][type_index[t.type]]
+            cell[0] += 1
+            cell[1] += t.fine
+            hours[t.day][t.minute // 60] += 1
+    days = []
+    day = history.first_day
+    while day <= history.last_day:
+        split = by_day.get(day, {})
+        days.append(
+            {
+                "day": day.isoformat(),
+                "tickets": sum(c[0] for c in split.values()),
+                "fines": round(sum(c[1] for c in split.values()), 2),
+                "types": [[i, c[0], round(c[1], 2)] for i, c in sorted(split.items())],
+                "hours": hours[day],
+            }
+        )
+        day += timedelta(days=1)
+    ranges = {"all": history.first_day}
+    for span in CITY_WINDOWS:
+        start = history.last_day - timedelta(days=span - 1)
+        if start >= history.first_day:
+            ranges[str(span)] = start
+    blocks = {}
+    for name, start in ranges.items():
+        totals = []
+        for block, center in history.centers.items():
+            ts = [t for d, day_tickets in history.by_block_day[block].items() if d >= start for t in day_tickets]
+            if ts:
+                fines = round(sum(t.fine for t in ts), 2)
+                totals.append([block, len(ts), fines, round(center[0], 6), round(center[1], 6)])
+        totals.sort(key=lambda b: (-b[1], b[0]))
+        blocks[name] = totals[:top_blocks]
+    return {"days": days, "blocks": blocks}
 
 
 def meta(history, settings, types, city_totals):
@@ -261,6 +311,7 @@ def outputs(history, settings, types, tickets):
         raise RunStopped(f"example block {settings.example_block!r} has no tickets with a map point")
     files.update(park_files(history, settings, types))
     files.update(citywide_files(history))
+    files["stats.json"] = stats(history, tickets, types)
     checks, spots = [], []
     for block in settings.parity_blocks:
         if block not in history.centers:
