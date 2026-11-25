@@ -312,4 +312,15 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   for a day or an hour on hover, touch, or the arrow keys. The tile's link now lies over the tile
   (one link per tile, as before), with a chart above it, so pointing at a chart reads it and the
   rest of the tile still opens.
-- **React Bits Pro not used:** it is paid ($129 one time for the components). Waiting on Warner.
+- **React Bits Pro not bought (Warner's call):** it is paid ($129 one time for the components).
+  The free React Bits and Amicro components are used instead.
+- **Charts drawn in dots, figures spring (Warner's picks, 2026-11-24):** from a page of 15 free
+  options from React Bits and Amicro, Warner picked Amicro's dither look for both charts, Amicro's
+  spring count for the city figures, the plain big number for the chance, and no extras. The city
+  line's daily fines and the hours bars are now squares on a grid in one color (Notion blue on the
+  city tile, white on the hours tile). They shimmer slowly, swell near the pointer, and read point
+  by point as before. As in Amicro, the drawing holds still on phones and with reduced motion, and
+  stops off screen. The figures spring to each window (stiffness 190, damping 20, mass 0.7) and
+  land on the exact number in about 1 second, in place of the 2.5-second count. The daily chart is
+  at least 96 px tall so its dots read on a phone; the search field still fits the first phone
+  screen. Amicro is MIT licensed.

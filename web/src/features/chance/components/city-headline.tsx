@@ -2,7 +2,7 @@
 
 /**
  * The whole city first: how much Chicago made in parking tickets in the last 7 and 30 days. The
- * line switches between them on its own; the dollars and the count tick to each new value and the
+ * line switches between them on its own; the dollars and the count spring to each new value and the
  * days melt. It holds still while the pointer or keyboard focus is on it, stops for good once the
  * days are tapped (a way to stop moving content, WCAG 2.2.2), and never moves with reduced motion.
  * Under it, how many tickets officers usually write in this hour, and how much history is behind
@@ -10,7 +10,7 @@
  * percent for the visitor's spot still fits on the first screen; the door holds the rest.
  */
 import { MorphingText } from "@/features/shared/components/ui/morphing-text";
-import { NumberTicker } from "@/features/shared/components/ui/number-ticker";
+import { AnimatedNumber } from "@/features/shared/components/ui/animated-number";
 import { cn } from "@/lib/cn";
 import type { ChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { useParkDataContext } from "../context/park-data";
@@ -61,7 +61,7 @@ export function CityHeadline({ now, onHowItWorks, rotation }: Props) {
         </span>
         <span aria-hidden>Chicago made </span>
         <span aria-hidden className="text-green-deep">
-          $<NumberTicker value={windows[index].fines} />
+          $<AnimatedNumber value={windows[index].fines} />
         </span>
         {/* A fixed break, so the sentence never re-wraps while the numbers change. */}
         <br aria-hidden />
@@ -79,7 +79,7 @@ export function CityHeadline({ now, onHowItWorks, rotation }: Props) {
         <p className="text-meta text-gray">
           <span className="sr-only select-none">That&rsquo;s {counts[index]} tickets.</span>
           <span aria-hidden>That&rsquo;s </span>
-          <NumberTicker value={windows[index].tickets} />
+          <AnimatedNumber value={windows[index].tickets} />
           <span aria-hidden> tickets.</span>
           {rate !== null && (
             <span className="max-sm:hidden">

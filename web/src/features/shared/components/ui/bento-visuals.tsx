@@ -5,7 +5,9 @@
  * most of the box. Laid out the way React Bits' Magic Bento does it: a small label on top, this in
  * the middle, a short title and line below. Each fills the tile's middle (absolute, inset 0).
  */
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useCanvasLoop } from "@/features/shared/hooks/use-canvas-loop";
+import { cellNoise, glowAt, type Point } from "@/features/shared/lib/dither";
 import { cn } from "@/lib/cn";
 import { FitText } from "./fit-text";
 
@@ -42,22 +44,60 @@ export function LinesVisual({ lines }: { lines: string[] }) {
 }
 
 /**
- * Bars across the box, one per hour. The picked bar is drawn solid with its reading above it; the
- * busiest is picked until someone points at, touches, or arrows to another one.
+ * Bars across the box, one per hour, drawn as dots. The picked bar is solid with its reading above
+ * it; the others thin out toward their base and shimmer, and dots swell near the pointer as on the
+ * city line. The busiest is picked until someone points at, touches, or arrows to another one.
+ * Adapted from Amicro's DitherBarChart (https://amicro.dev, MIT license, Copyright (c) 2026 Syed
+ * Subhan Uddin).
+ *
+ * Changes from the original: the caller's hours in place of made-up data; a fixed pattern per dot
+ * in place of a new random roll every frame, so the bars shimmer instead of flicker; the swell near
+ * the pointer, from Amicro's growth chart; the reading in a row of its own above the bars.
  */
 export function BarsVisual({ values, peak, readings, label }: { values: number[]; peak: number; readings: string[]; label: string }) {
   const [active, setActive] = useState<number | null>(null);
   const shown = active ?? peak;
+  const pointer = useRef<Point | null>(null);
   const max = Math.max(...values, 1);
+
+  const { canvasRef, redraw } = useCanvasLoop((ctx, { width: w, height: h }, time, still) => {
+    const colW = w / values.length;
+    const barW = Math.min(colW * 0.55, 36);
+    const cell = Math.max(3, Math.round(w / 160));
+    ctx.fillStyle = getComputedStyle(ctx.canvas).color;
+    values.forEach((v, i) => {
+      const x0 = i * colW + (colW - barW) / 2;
+      const barH = Math.max(cell, (v / max) * h);
+      const top = h - barH;
+      const picked = i === shown;
+      ctx.globalAlpha = picked ? 1 : 0.75;
+      for (let x = Math.floor(x0); x < x0 + barW; x += cell) {
+        const wave = still ? 0 : Math.sin(x * 0.08 + time * 2) * 0.1;
+        for (let y = h - cell; y > top - cell / 2; y -= cell) {
+          if (!picked && cellNoise(x, y) >= 0.4 + 0.6 * (1 - (y - top) / barH) + wave) continue;
+          const size = Math.min(cell * 1.1, cell * ((picked ? 0.95 : 0.75) + glowAt(x, y, pointer.current, Math.max(40, h * 0.5)) * 0.25));
+          ctx.fillRect(x + (cell - size) / 2, y + (cell - size) / 2, size, size);
+        }
+      }
+    });
+    ctx.globalAlpha = 1;
+  });
+
+  useEffect(() => redraw(), [shown, values, redraw]);
+
   const pickAt = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
+    const plot = canvasRef.current?.getBoundingClientRect() ?? box;
+    pointer.current = { x: e.clientX - plot.left, y: e.clientY - plot.top };
     const index = Math.floor(((e.clientX - box.left) / box.width) * values.length);
     setActive(Math.min(values.length - 1, Math.max(0, index)));
+    redraw();
   };
   const step = (e: KeyboardEvent<HTMLDivElement>) => {
     const moves: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity };
     if (!(e.key in moves)) return;
     e.preventDefault();
+    pointer.current = null;
     setActive(Math.min(values.length - 1, Math.max(0, shown + moves[e.key])));
   };
   return (
@@ -66,21 +106,18 @@ export function BarsVisual({ values, peak, readings, label }: { values: number[]
       role="group"
       tabIndex={0}
       aria-label={`${label} Use the left and right arrow keys to read each hour.`}
-      className="absolute inset-0 flex cursor-crosshair touch-pan-y items-end gap-[3px] rounded-sm pt-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="absolute inset-0 cursor-crosshair touch-pan-y rounded-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       onPointerMove={pickAt}
       onPointerDown={pickAt}
-      onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+      onPointerLeave={(e) => {
+        pointer.current = null;
+        if (e.pointerType === "mouse") setActive(null);
+        redraw();
+      }}
       onKeyDown={step}
       onBlur={() => setActive(null)}
     >
-      {values.map((v, i) => (
-        <span
-          key={i}
-          aria-hidden
-          className={cn("min-h-[3px] flex-1 rounded-t-[3px] transition-colors", i === shown ? "bg-white" : "bg-white/35")}
-          style={{ height: `${(v / max) * 100}%` }}
-        />
-      ))}
+      <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-x-0 top-5 bottom-0 h-[calc(100%-1.25rem)] w-full" />
       {/* The reading rides along the top row, over its bar, so taller bars never cover it. */}
       <span
         aria-hidden

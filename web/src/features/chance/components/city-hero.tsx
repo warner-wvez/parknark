@@ -4,16 +4,16 @@
  * The city line as the opening screen's large tile. It reads as one sentence, split so both
  * numbers are figures the eye lands on: "In the last 30 days, Chicago made $7,132,447 in parking
  * tickets. That's 91,841 tickets." The window on top switches on its own (or on a tap), and both
- * figures count to the new window. Below them, the fines of each day as a line that can be read
- * day by day, how many tickets officers usually write right now, and the two doors.
+ * figures spring to the new window. Below them, the fines of each day as a field of dots that can
+ * be read day by day, how many tickets officers usually write right now, and the two doors.
  * The corner banner shows the same rotation in one compact line once the screen closes.
  */
 import { ArrowRight } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
-import { Sparkline } from "@/features/shared/components/charts/sparkline";
+import { DitherLine } from "@/features/shared/components/charts/dither-line";
+import { AnimatedNumber } from "@/features/shared/components/ui/animated-number";
 import { MorphingText } from "@/features/shared/components/ui/morphing-text";
-import { NumberTicker } from "@/features/shared/components/ui/number-ticker";
 import type { ChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { cn } from "@/lib/cn";
 import { useParkDataContext } from "../context/park-data";
@@ -83,17 +83,16 @@ export function CityHero({ now, onHowItWorks, rotation }: Props) {
             before="Chicago made"
             value={
               <>
-                $<NumberTicker value={windows[index].fines} />
+                $<AnimatedNumber value={windows[index].fines} />
               </>
             }
             after="in parking tickets."
             className={cn(figure, "text-green-deep")}
           />
-          <Figure before="That's" value={<NumberTicker value={windows[index].tickets} />} after="tickets." className={cn(figure, "text-ink")} />
+          <Figure before="That's" value={<AnimatedNumber value={windows[index].tickets} />} after="tickets." className={cn(figure, "text-ink")} />
         </span>
       </h1>
-      <Sparkline
-        fill
+      <DitherLine
         values={daily.map((d) => d.fines)}
         readings={daily.map((d) => `${shortDayText(d.day)}: ${dollarsText(d.fines)}, ${countText(d.tickets)} tickets`)}
         label="Fines written each day."
