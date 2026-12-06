@@ -416,3 +416,13 @@ def test_an_early_shift_and_a_night_shift_on_one_day_are_told_apart(tmp_path):
     assert o108["shifts"] == [["2026-08-12", 10, 40, 3, 150.0], ["2026-08-12", 1260, 1451, 2, 145.0]]
     stats = {d["day"]: d for d in json.loads((project / "out" / "stats.json").read_text())["days"]}
     assert stats["2026-08-13"]["hours"][0] == 1 and stats["2026-08-12"]["hours"][0] == 3
+
+
+def test_the_window_before_each_range_is_published_for_the_place_change_arrow(tmp_path):
+    project, _ = make_project(tmp_path)
+    assert run_all(project).returncode == 0
+    board = json.loads((project / "out" / "park" / "officers.json").read_text())
+    # 14 days of history: the 7 days before the last 7 fit; there is no 30-day range.
+    assert board["previous"]["7"]["first"] == "2026-08-08" and board["previous"]["7"]["last"] == "2026-08-14"
+    assert [101, 910.0, 14] in board["previous"]["7"]["officers"]
+    assert "all" not in board["previous"]

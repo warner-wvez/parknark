@@ -19,6 +19,8 @@ export type OfficersFile = {
   officers: [officer: number, ...sums: RangeSums[]][];
   /** Tickets with no readable officer: [fines, tickets] in each range of `order`. */
   unreadable: [fines: number, tickets: number][];
+  /** The same length of time just before each range but "all", for the place-change arrow. */
+  previous: Partial<Record<RangeKey, { first: string; last: string; officers: [officer: number, fines: number, tickets: number][] }>>;
 };
 
 /** [start day, start minute, end minute from the start day's midnight (past 1440 after midnight), tickets, fines] */

@@ -7,6 +7,8 @@
  * on the home screen link to each section by its id, and can pick the range with ?range=.
  */
 import { useState, useSyncExternalStore } from "react";
+import { OfficerBoard } from "@/features/officers/components/officer-board";
+import type { OfficersFile } from "@/features/officers/types";
 import { ChoiceGroup } from "@/features/shared/components/ui/choice-group";
 import { SectionBoundary } from "@/features/shared/components/ui/section-boundary";
 import { countText, dayText, monthDay } from "@/features/shared/lib/format";
@@ -36,7 +38,7 @@ function Heading({ id, children }: { id: string; children: string }) {
   );
 }
 
-export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
+export function StatsPage({ meta, stats, officers }: { meta: Meta; stats: StatsFile; officers: OfficersFile }) {
   const fromUrl = useSyncExternalStore(subscribeNever, rangeFromUrl, () => null);
   const [picked, setPicked] = useState<RangeKey | null>(null);
   const offered = (["7", "30", "all"] as RangeKey[]).filter((r) => r === "all" || stats.days.length >= Number(r));
@@ -115,6 +117,16 @@ export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
           <p className="text-meta text-gray">Most tickets, {inSentence}. Each opens its own chance on the&nbsp;map.</p>
           <SectionBoundary name="this list">
             <BusiestBlocks blocks={stats.blocks[range] ?? []} />
+          </SectionBoundary>
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <Heading id="officers">{"The officers who wrote the\u00a0most"}</Heading>
+          <p className="text-meta text-gray">
+            Ranked by fines or tickets, {inSentence}. Each officer goes by a made-up number, never a badge number.
+          </p>
+          <SectionBoundary name="this list">
+            <OfficerBoard file={officers} range={range} />
           </SectionBoundary>
         </section>
       </div>

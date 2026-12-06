@@ -303,6 +303,28 @@ def officer_files(tickets, shifts, unread, types, first, last):
     for name in order:
         days = [d for d in unread if spans[name] <= d <= last]
         unread_sums.append([round(sum(unread[d][1] for d in days), 2), sum(unread[d][0] for d in days)])
+    # The same length of time just before each range (the 7 days before the last 7, say), for the
+    # place-change arrow: [officer, fines, tickets] for every officer with a ticket in it. Left out
+    # for "all", and for a range whose window before it starts ahead of the history.
+    previous = {}
+    for name in order:
+        if name == "all":
+            continue
+        span = int(name)
+        start, end = spans[name] - timedelta(days=span), spans[name] - timedelta(days=1)
+        if start < first:
+            continue
+        sums_before = defaultdict(lambda: [0.0, 0])
+        for t in in_history:
+            if start <= t.day <= end:
+                sums_before[t.officer][0] += t.fine
+                sums_before[t.officer][1] += 1
+        previous[name] = {
+            "first": start.isoformat(),
+            "last": end.isoformat(),
+            "officers": [[o, round(f, 2), n] for o, (f, n) in sorted(sums_before.items())],
+        }
+
     files["park/officers.json"] = {
         "first": first.isoformat(),
         "last": last.isoformat(),
@@ -312,6 +334,7 @@ def officer_files(tickets, shifts, unread, types, first, last):
         "officers": ranking,
         # tickets with no readable officer: [fines, tickets] for each range
         "unreadable": unread_sums,
+        "previous": previous,
     }
 
     checks = []

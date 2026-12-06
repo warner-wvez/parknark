@@ -57,6 +57,8 @@ export function HowItWorks({ open, onClose }: Props) {
         <Part title="The tickets">
           Every parking ticket written by Chicago&rsquo;s parking officers, from Ora&rsquo;s nightly ticket files:{" "}
           {countText(meta.city.tickets)} tickets from {monthDay(meta.history.first)} to {dayText(meta.history.last)}.
+          Some have no readable officer number: they count in every total, and the officer rankings list them as
+          one row, Unknown officer.
         </Part>
         <Part title="Your chance">
           We look at past days like yours: weekdays, Saturdays, or Sundays, with city holidays left out. Your chance

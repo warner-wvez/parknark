@@ -3,6 +3,6 @@ import { StatsPage } from "@/features/stats/components/stats-page";
 import { loadStatsPage } from "@/features/stats/data/load";
 
 export default async function DataPage() {
-  const { meta, stats } = await loadStatsPage();
-  return <StatsPage meta={meta} stats={stats} />;
+  const { meta, stats, officers } = await loadStatsPage();
+  return <StatsPage meta={meta} stats={stats} officers={officers} />;
 }
