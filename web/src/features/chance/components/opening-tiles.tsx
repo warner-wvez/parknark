@@ -1,18 +1,17 @@
 "use client";
 
 /**
- * The opening screen around the city line (Warner's picks, 2026-12-05): the search bar, then one
- * tile per finding, each said as a sentence with its number, and a tap opens that finding:
+ * The opening screen around the city line (Warner's picks, 2026-12-05): one tile per finding, each
+ * said as a sentence with its number, and a tap opens that finding:
  *  - the most common ticket (1 in 4 is for an expired plate or temporary tag), to the Data page;
  *  - the busiest block, closing the screen onto that block's card;
  *  - when officers write tickets (the dither hours chart), to the Data page.
  * The top officer of the last 30 days joins as a fourth finding with the officer build.
- * The search bar is ParkNark's own search box, standing alone with no tile around it; tapping it
- * closes the screen into the search. Each finding keeps its animated background in Notion's accent
- * colors (five colors, his pick): red for tickets, purple for a place, orange for time. On a phone
- * each finding is one row: the number, the sentence, an arrow.
+ * The search waits in the glass's top row (opening-search.tsx). Each finding is its own glass box
+ * on the grid's glass, with no colored or moving background (Warner, 2026-12-05). On a phone each
+ * finding is one row: the number, the sentence, an arrow.
  */
-import { Clock, MagnifyingGlass, MapPin, Receipt } from "@phosphor-icons/react";
+import { Clock, MapPin, Receipt } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { BentoTile } from "@/features/shared/components/ui/bento-tile";
 import { BarsVisual, FigureVisual, LinesVisual } from "@/features/shared/components/ui/bento-visuals";
@@ -26,8 +25,6 @@ type Props = {
   /** The tiles fade out before the city line moves into the corner. */
   open: boolean;
   now: ChicagoNow | null;
-  still: boolean;
-  onCheckSpot: () => void;
   onBusiestBlock: () => void;
 };
 
@@ -58,7 +55,7 @@ function midSentence(name: string): string {
   return name.charAt(0).toLowerCase() + name.slice(1);
 }
 
-export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: Props) {
+export function OpeningTiles({ open, now, onBusiestBlock }: Props) {
   const { meta, highlights } = useParkDataContext();
   const reduceMotion = useReducedMotion();
   const since = monthDay(meta.history.first);
@@ -71,18 +68,12 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
   const commonSentence = `tickets is for ${midSentence(ticketName(common.type))}.`;
   const blockSentence = `${countText(highlights.busiest.tickets)} tickets since ${since}.`;
 
-  // In the phone's reading order: the search, then the findings. On a computer (six columns) the
-  // search bar heads the right column over the hours tile, and the other findings share the
-  // bottom row in equal parts.
+  // In the phone's reading order. On a computer (six columns) the hours tile fills the right column
+  // beside the headline, and the other findings share the bottom row in equal parts.
   const tiles = [
     {
-      key: "check",
-      className: "sm:col-span-2 sm:col-start-5 sm:row-start-2",
-      search: true,
-    },
-    {
       key: "type",
-      className: "sm:col-span-3 sm:col-start-1 sm:row-start-4",
+      className: "sm:col-span-3 sm:col-start-1 sm:row-start-3",
       icon: Receipt,
       label: "Most common ticket",
       visual: <FigureVisual value={oneIn} />,
@@ -91,11 +82,10 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
       row: { big: oneIn, sentence: commonSentence, detail: `${countText(common.tickets)} since ${since}.` },
       action: "Opens what people were ticketed for, on the Data page.",
       href: "/data?range=all#what-for",
-      backdrop: { kind: "molten", base: "#6f0d00", colors: ["#e32d14", "#ff8a33"], core: "#fff5ed" },
     },
     {
       key: "block",
-      className: "sm:col-span-3 sm:col-start-4 sm:row-start-4",
+      className: "sm:col-span-3 sm:col-start-4 sm:row-start-3",
       icon: MapPin,
       label: "Busiest block",
       visual: <LinesVisual lines={addressLines(addressLabel(highlights.busiest.block))} />,
@@ -104,11 +94,10 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
       row: { big: addressLabel(highlights.busiest.block), sentence: blockSentence, detail: "See its chance right now." },
       action: "Closes this screen and opens that block's card.",
       onClick: onBusiestBlock,
-      backdrop: { kind: "waves", base: "#391c57", horizon: "#7237ae", wave: "#ff83dd", crest: "#eadbfa" },
     },
     {
       key: "hours",
-      className: "sm:col-span-2 sm:col-start-5 sm:row-start-3",
+      className: "sm:col-span-2 sm:col-start-5 sm:row-start-2",
       icon: Clock,
       label: "When officers write tickets",
       // The detail fits one line, so the chart keeps most of the tile; the rate sits on the peak.
@@ -126,7 +115,6 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
       row: { big: shortHourRange(busiest), sentence: "The busiest hour for tickets on weekdays.", detail: `Quietest: ${hourRange(quietest)}.` },
       action: "Opens when officers write tickets, on the Data page.",
       href: "/data#when",
-      backdrop: { kind: "bends", base: "#793400", colors: ["#ffb110", "#ff6d00", "#ffd786"] },
     },
   ] as const;
 
@@ -139,25 +127,14 @@ export function OpeningTiles({ open, now, still, onCheckSpot, onBusiestBlock }: 
             initial={reduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
-            // In sequence after the city line: the search bar, then each finding, 80 ms apart.
-            transition={{ duration: 0.25, delay: reduceMotion ? 0 : 0.08 * (i + 1) }}
+            // In sequence after the city line and the search: each finding, 80 ms apart.
+            transition={{ duration: 0.25, delay: reduceMotion ? 0 : 0.08 * (i + 2) }}
             className={cn("pointer-events-auto h-full min-h-0", tile.className)}
           >
-            {"search" in tile ? (
-              // ParkNark's own search box, the one it opens, lifted off the map with a shadow.
-              <button
-                type="button"
-                onClick={onCheckSpot}
-                aria-label="Where are you parking? Opens the search for your spot."
-                className="relative flex h-11 w-full items-center rounded-sm bg-white pr-3 pl-9 text-left text-row text-gray shadow-[inset_0_0_0_1px_var(--color-line),var(--shadow-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
-              >
-                <MagnifyingGlass size={18} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2" />
-                <span className="truncate">Where are you parking?</span>
-              </button>
-            ) : "href" in tile ? (
-              <BentoTile icon={tile.icon} label={tile.label} visual={tile.visual} title={tile.title} detail={tile.detail} row={tile.row} action={tile.action} interactive={"interactive" in tile} href={tile.href} still={still} backdrop={tile.backdrop} />
+            {"href" in tile ? (
+              <BentoTile icon={tile.icon} label={tile.label} visual={tile.visual} title={tile.title} detail={tile.detail} row={tile.row} action={tile.action} interactive={"interactive" in tile} href={tile.href} />
             ) : (
-              <BentoTile icon={tile.icon} label={tile.label} visual={tile.visual} title={tile.title} detail={tile.detail} row={tile.row} action={tile.action} onClick={tile.onClick} still={still} backdrop={tile.backdrop} />
+              <BentoTile icon={tile.icon} label={tile.label} visual={tile.visual} title={tile.title} detail={tile.detail} row={tile.row} action={tile.action} onClick={tile.onClick} />
             )}
           </motion.div>
         ))}

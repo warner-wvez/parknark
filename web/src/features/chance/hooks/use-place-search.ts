@@ -36,7 +36,8 @@ function reducer(state: SearchState, action: SearchAction): SearchState {
 
 type Feature = { text?: string; place_name?: string; center?: [number, number] };
 
-export function usePlaceSearch(query: string, enabled: boolean, mapKey: string): SearchState {
+/** `attempt` asks again for the same text (a Try again after a failure). */
+export function usePlaceSearch(query: string, enabled: boolean, mapKey: string, attempt = 0): SearchState {
   const [state, dispatch] = useReducer(reducer, { status: "idle" });
 
   useEffect(() => {
@@ -75,7 +76,7 @@ export function usePlaceSearch(query: string, enabled: boolean, mapKey: string):
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, enabled, mapKey]);
+  }, [query, enabled, mapKey, attempt]);
 
   return state;
 }

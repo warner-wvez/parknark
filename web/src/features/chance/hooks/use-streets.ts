@@ -11,6 +11,7 @@ export function useStreets(): StreetsState {
   const [streets, setStreets] = useState<StreetIndex | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
+    setFailed(false);
     loadStreets().then(setStreets, () => setFailed(true));
   }, []);
   return { streets, failed, load };

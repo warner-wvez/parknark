@@ -4,12 +4,11 @@
  * The home screen: the Illinois map with the search and card panel over it. Holds the card's
  * state, works out the numbers once, and hands each part only what it shows.
  */
-import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { Info, X } from "@phosphor-icons/react";
-import { liquidGlassClass, useLiquidGlass } from "@/vendor/sakani/LiquidGlass";
+import { glyphFor } from "@/vendor/uistacks/expanding-search";
 import { motion, useReducedMotion } from "framer-motion";
-import { TileBackground } from "@/features/shared/components/backgrounds/tile-background";
 import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
 import { cn } from "@/lib/cn";
 import { useParkDataContext } from "../context/park-data";
@@ -28,6 +27,7 @@ import { shadeOf } from "./nearby-row";
 import { CityHeadline } from "./city-headline";
 import { CityHero } from "./city-hero";
 import { HowItWorks } from "./how-it-works";
+import { OpeningSearch } from "./opening-search";
 import { OpeningTiles } from "./opening-tiles";
 import { SearchBox } from "./search-box";
 import { StartHint } from "./start-hint";
@@ -47,6 +47,11 @@ function hasSpotInUrl(): boolean {
   return new URLSearchParams(window.location.search).has("at");
 }
 
+// The opening grid's round buttons (the search, "i", close): 44 px on every device, the search box's height
+// (Warner's pick, 2026-12-05), with the icon size the search's magnifier uses.
+const ROUND = 44;
+const GLYPH = glyphFor(ROUND);
+
 export function ChanceMap() {
   const { meta, example, highlights, mapKey } = useParkDataContext();
   const rotation = useCityRotation(meta.city.windows);
@@ -65,27 +70,18 @@ export function ChanceMap() {
   const [closedByUser, setClosedByUser] = useState(false);
   const introOpen = !closedByUser && !deepLink;
   const reduceMotion = useReducedMotion();
-  // While the box moves into the corner, the map and the glass's bending filter hold still, so
-  // the move has the main thread to itself. Then the map moves to the block.
-  const [moving, setMoving] = useState(false);
+  // The map moves to the block once the box has moved into the corner.
   const [settled, setSettled] = useState(false);
   // Closing runs in two steps: the tiles fade out in place, then the city line moves into the
   // corner. Fading them while the grid turns into the banner would throw them around mid-fade.
   const [closing, setClosing] = useState(false);
-  // SakaniUI's liquid glass under the opening grid, on while the grid shows.
-  const glassOn = introOpen && !closing;
-  const glass = useLiquidGlass(introRef, { enabled: glassOn });
   const close = () => {
     if (closing || closedByUser) return;
     const fade = reduceMotion ? 0 : FADE_MS;
     setClosing(true);
     window.setTimeout(() => {
       setClosedByUser(true);
-      setMoving(true);
-      window.setTimeout(() => {
-        setMoving(false);
-        setSettled(true);
-      }, MOVE_MS + 50);
+      window.setTimeout(() => setSettled(true), MOVE_MS + 50);
     }, fade);
   };
   const closeOnEscape = useEffectEvent(() => close());
@@ -138,15 +134,17 @@ export function ChanceMap() {
   );
 
   const pick = (spot: NonNullable<typeof state.spot>) => dispatch({ type: "pick", spot });
-  const checkSpot = () => {
+  // A spot picked on the opening screen (a search result, an example, the busiest block) closes it
+  // onto that spot's card.
+  const pickFromOpening = (spot: NonNullable<typeof state.spot>) => {
     close();
-    window.setTimeout(() => document.querySelector<HTMLInputElement>("input[type=search]")?.focus(), MOVE_MS + 100);
+    pick(spot);
   };
   const openBusiestBlock = () => {
     const { block, center } = highlights.busiest;
-    close();
-    pick({ kind: "place", block, center, label: block });
+    pickFromOpening({ kind: "place", block, center, label: block });
   };
+  const round = "grid shrink-0 place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue";
 
   return (
     <main className="relative h-dvh w-full overflow-hidden" data-intro={introOpen ? "open" : undefined}>
@@ -161,54 +159,43 @@ export function ChanceMap() {
         aria-modal={introOpen ? true : undefined}
         aria-label={introOpen ? "ParkNark" : undefined}
         tabIndex={introOpen ? -1 : undefined}
-        data-surface={glassOn ? glass.props["data-surface"] : undefined}
-        data-refraction={glassOn ? glass.props["data-refraction"] : undefined}
-        onPointerMove={glassOn ? glass.props.onPointerMove : undefined}
-        // The panel tint: Sakani's token for a glass panel that holds solid cards (76% white).
-        style={glassOn ? ({ ...glass.props.style, "--liquid-fill": "var(--liquid-panel-tint)" } as CSSProperties) : undefined}
         className={cn(
           // z-1: above the map, below MapLibre's corner controls (z-2), so the map's credits stay in sight.
           "pointer-events-none absolute z-[1] outline-none",
           introOpen
-            ? // One box holds the whole grid (Warner, 2026-12-05), in SakaniUI's liquid glass with its
-              // tint for a panel that holds solid cards (his pick the same day); it clears to nothing while the tiles fade out, so the move to the
-              // corner is unchanged. On a computer, fixed row heights: each tile sizes its focus to
+            ? // One box holds the whole grid (Warner, 2026-12-05), a glass card (UI Stacks' Glass look,
+              // theme.css) with the findings plain on it; it clears to nothing while the tiles fade
+              // out, so the move to the corner is unchanged. On a computer, fixed row heights: each tile sizes its focus to
               // the tile, so a row must not shrink to fit. Six columns, so the bottom row can hold two
-              // or three equal tiles. On a phone the rows fit their content: the headline, the search
-              // bar, then one row per finding.
+              // or three equal tiles. Every device starts with the same top row (the search, "i", close);
+              // below it on a phone the rows fit their content: the headline, then one row per finding.
               cn(
-                "inset-2 m-auto grid h-fit max-h-[calc(100%-1rem)] w-auto max-w-[960px] grid-cols-1 gap-3 overflow-y-auto rounded-md p-3 transition-[background-color,box-shadow] duration-150 sm:inset-4 sm:max-h-[calc(100%-2rem)] sm:grid-cols-6 sm:grid-rows-[auto_44px_354px_190px] sm:p-4 sm:pt-3",
-                closing ? "bg-transparent shadow-none" : liquidGlassClass("regular"),
+                "inset-2 m-auto grid h-fit max-h-[calc(100%-1rem)] w-auto max-w-[960px] grid-cols-1 gap-3 overflow-y-auto rounded-md p-3 transition-[background-color,box-shadow] duration-150 sm:inset-4 sm:max-h-[calc(100%-2rem)] sm:grid-cols-6 sm:grid-rows-[auto_410px_190px] sm:p-4 sm:pt-3",
+                closing ? "bg-transparent shadow-none" : "pn-glass-card",
               )
             : "inset-x-2 top-2 bottom-[112px] flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
         )}
       >
-        {glassOn && glass.filter}
         {introOpen && (
-          // Small round buttons (half the old 44 px circle, Warner 2026-12-05), in a row only as tall
-          // as the circles so the glass above the grid stays thin (his ask the same day). Each tap
-          // is still 44 px: it spills 11 px into the padding and the gap, and the 22 px between
-          // the circles keeps the two taps from overlapping.
-          <div className={cn("pointer-events-auto col-span-full flex h-[22px] min-h-0 items-center justify-end gap-[22px] transition-opacity", closing && "opacity-0")}>
-            <button
-              type="button"
-              aria-label="How does this work?"
-              onClick={() => setHowOpen(true)}
-              className="-m-[11px] grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue"
+          // The top row of the glass (Warner, 2026-12-05): the search at the left edge, then "i" and
+          // close at the right, three round buttons of one size and look, 44 px on every device (his
+          // picks). Open, the search runs right up to the "i", 12 px short of it. Above the tiles, so
+          // the search's list opens over them.
+          <div className={cn("pointer-events-auto relative z-10 col-span-full flex items-center gap-3 transition-opacity", closing && "opacity-0")} style={{ height: ROUND }}>
+            <motion.div
+              className="flex min-w-0 flex-1"
+              // Second in the opening's sequence, after the city line.
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: reduceMotion ? 0 : 0.08 }}
             >
-              <span className="grid size-[22px] place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm">
-                <Info size={10} weight="bold" aria-hidden />
-              </span>
+              <OpeningSearch size={ROUND} onPick={pickFromOpening} />
+            </motion.div>
+            <button type="button" aria-label="How does this work?" onClick={() => setHowOpen(true)} className={round} style={{ width: ROUND, height: ROUND }}>
+              <Info size={GLYPH} weight="bold" aria-hidden />
             </button>
-            <button
-              type="button"
-              aria-label="Close and see the map"
-              onClick={close}
-              className="-m-[11px] grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue"
-            >
-              <span className="grid size-[22px] place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm">
-                <X size={9} weight="bold" aria-hidden />
-              </span>
+            <button type="button" aria-label="Close and see the map" onClick={close} className={round} style={{ width: ROUND, height: ROUND }}>
+              <X size={GLYPH - 2} weight="bold" aria-hidden />
             </button>
           </div>
         )}
@@ -224,14 +211,9 @@ export function ChanceMap() {
           initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ layout: { duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }, default: { duration: 0.25 } }}
-          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "sm:col-span-4 sm:col-start-1 sm:row-span-2 sm:row-start-2" : "sm:self-start")}
+          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "sm:col-span-4 sm:col-start-1 sm:row-start-2" : "sm:self-start")}
         >
-          {introOpen && !closing && (
-            <TileBackground backdrop={{ kind: "bends", base: "#f2f9ff", colors: ["#0075de", "#9849e8", "#2a9d99"] }} />
-          )}
           <GlassEffect
-            frost={introOpen && !closing ? "tint" : "text"}
-            still={moving}
             className={cn("flex-col rounded-md font-normal", introOpen ? "h-full px-6 py-5" : "px-4 py-3")}
             innerClassName={introOpen ? "flex h-full flex-col justify-between gap-4" : undefined}
           >
@@ -248,7 +230,7 @@ export function ChanceMap() {
             </motion.div>
           </GlassEffect>
         </motion.div>
-        <OpeningTiles open={introOpen && !closing} now={now} still={moving} onCheckSpot={checkSpot} onBusiestBlock={openBusiestBlock} />
+        <OpeningTiles open={introOpen && !closing} now={now} onBusiestBlock={openBusiestBlock} />
         {!introOpen && (
           <motion.aside
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}

@@ -3,8 +3,8 @@
 /**
  * One tile of a bento grid, laid out the way React Bits' Magic Bento does it: a small label on
  * top, one visual filling the middle (the thing a person should see first: a figure, words, or a
- * chart), and a short title and line at the bottom. On the liquid glass, or on an animated colored
- * background. The whole tile is one link (to the part of the app it describes) or one button,
+ * chart), and a short title and line at the bottom. Each tile sits on its own glass card (Warner,
+ * 2026-12-05: each box separated on its own glass), on the grid's glass. The whole tile is one link (to the part of the app it describes) or one button,
  * laid over the tile; a chart that can be read point by point (`interactive`) sits above it, so
  * pointing at the chart reads it and the rest of the tile still opens.
  * With `row`, a phone shows the tile as one row instead: the number, the sentence, an arrow
@@ -14,8 +14,6 @@ import { ArrowUpRight, CaretRight, type Icon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import { BaseFade, TileBackground, type TileBackdrop } from "../backgrounds/tile-background";
-import { GlassEffect } from "./glass-effect";
 
 type Props = {
   icon: Icon;
@@ -30,18 +28,15 @@ type Props = {
   /** The visual takes its own pointer and keyboard input (a chart read point by point). */
   interactive?: boolean;
   className?: string;
-  /** Holds the glass's bending filter still while the tiles move. */
-  still?: boolean;
-  backdrop?: TileBackdrop;
   /** On phones, one row in place of the tile: the number, the sentence, and a second line. */
   row?: { big: string; sentence: string; detail?: string };
 } & ({ href: string; onClick?: never } | { onClick: () => void; href?: never });
 
-export function BentoTile({ icon: TileIcon, label, visual, title, detail, action, interactive = false, className, still, backdrop, row, ...target }: Props) {
-  const ink = backdrop ? "text-white" : "text-ink";
-  const muted = backdrop ? "text-white/85" : "text-gray";
+export function BentoTile({ icon: TileIcon, label, visual, title, detail, action, interactive = false, className, row, ...target }: Props) {
+  const ink = "text-ink";
+  const muted = "text-gray";
   const name = [`${label}: ${title.replace(/\.$/, "")}.`, detail, action].filter(Boolean).join(" ");
-  const cover = "absolute inset-0 z-[1] rounded-md focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white";
+  const cover = "absolute inset-0 z-[1] rounded-md focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-blue";
   // One link over whichever layout shows: the row on a phone (when there is one), else the tile.
   const link = target.href ? (
     <Link href={target.href} aria-label={name} className={cover} />
@@ -49,10 +44,8 @@ export function BentoTile({ icon: TileIcon, label, visual, title, detail, action
     <button type="button" onClick={target.onClick} aria-label={name} className={cover} />
   );
   return (
-    <div className={cn("group relative h-full w-full overflow-hidden rounded-md", className)}>
-      {backdrop && <TileBackground backdrop={backdrop} />}
-      {backdrop && <BaseFade base={backdrop.base} />}
-      <GlassEffect frost={backdrop ? "clear" : "text"} still={still} className="h-full flex-col rounded-md font-normal" innerClassName="flex h-full flex-col">
+    <div className={cn("pn-glass-card group relative h-full w-full overflow-hidden rounded-md", className)}>
+      <div className="flex h-full flex-col">
         {row && (
           <div className={cn("relative flex min-h-[72px] items-center gap-3.5 px-4 py-3 text-left sm:hidden", ink)}>
             {link}
@@ -88,7 +81,7 @@ export function BentoTile({ icon: TileIcon, label, visual, title, detail, action
             {detail && <span className={cn("text-meta", muted)}>{detail}</span>}
           </p>
         </div>
-      </GlassEffect>
+      </div>
     </div>
   );
 }

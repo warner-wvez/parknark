@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Dock } from "@/features/dock/components/dock";
-import { GlassFilter } from "@/features/shared/components/ui/glass-filter";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,7 +17,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en">
       <body>
-        <GlassFilter />
         {children}
         <Dock />
       </body>

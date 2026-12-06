@@ -50,6 +50,9 @@ export function LinesVisual({ lines }: { lines: string[] }) {
  * Adapted from Amicro's DitherBarChart (https://amicro.dev, MIT license, Copyright (c) 2026 Syed
  * Subhan Uddin).
  *
+ * The dots are Notion blue, as on the city line, and the reading is ink: the tile sits plain on the
+ * glass (Warner, 2026-12-05).
+ *
  * Changes from the original: the caller's hours in place of made-up data; a fixed pattern per dot
  * in place of a new random roll every frame, so the bars shimmer instead of flicker; the swell near
  * the pointer, from Amicro's growth chart; the reading in a row of its own above the bars.
@@ -106,7 +109,7 @@ export function BarsVisual({ values, peak, readings, label }: { values: number[]
       role="group"
       tabIndex={0}
       aria-label={`${label} Use the left and right arrow keys to read each hour.`}
-      className="absolute inset-0 cursor-crosshair touch-pan-y rounded-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="absolute inset-0 cursor-crosshair touch-pan-y rounded-sm text-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
       onPointerMove={pickAt}
       onPointerDown={pickAt}
       onPointerLeave={(e) => {
@@ -122,7 +125,7 @@ export function BarsVisual({ values, peak, readings, label }: { values: number[]
       <span
         aria-hidden
         className={cn(
-          "absolute top-0 text-meta font-bold whitespace-nowrap",
+          "absolute top-0 text-meta font-bold whitespace-nowrap text-ink",
           shown < values.length / 4 ? "" : shown > (values.length * 3) / 4 ? "-translate-x-full" : "-translate-x-1/2",
         )}
         style={{

@@ -28,12 +28,17 @@ export async function loadExample(meta: Meta): Promise<BlockFile> {
   return assembleBlock(meta.example, center, cells, meta);
 }
 
-/** The opening screen's tiles: the most common ticket and the busiest block since the history starts. */
+/**
+ * The opening screen's numbers: the most common ticket and the busiest block since the history
+ * starts, the last 30 days of fines, and the blocks the search offers before anything is typed.
+ */
 export type Highlights = {
   mostCommon: { type: string; tickets: number; share: number };
   busiest: { block: string; tickets: number; center: [number, number] };
   /** Fines and tickets written on each of the last 30 days in the files, oldest first, for the hero's line. */
   daily: { day: string; fines: number; tickets: number }[];
+  /** The most ticketed blocks of the last 30 days, most first: the opening search's examples to tap. */
+  examples: { block: string; tickets: number; fines: number; center: [number, number] }[];
 };
 
 export async function loadHighlights(meta: Meta): Promise<Highlights> {
@@ -48,5 +53,6 @@ export async function loadHighlights(meta: Meta): Promise<Highlights> {
     mostCommon: { type: meta.types[type], tickets, share: tickets / meta.city.tickets },
     busiest: { block, tickets: blockTickets, center: [lat, lng] },
     daily: stats.days.slice(-30).map((d) => ({ day: d.day, fines: d.fines, tickets: d.tickets })),
+    examples: (stats.blocks["30"] ?? []).slice(0, 5).map(([b, t, fines, la, ln]) => ({ block: b, tickets: t, fines, center: [la, ln] })),
   };
 }

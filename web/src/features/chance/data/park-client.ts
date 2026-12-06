@@ -40,7 +40,11 @@ export async function loadBlock(name: string, center: [number, number], meta: Me
 }
 
 export function loadStreets(): Promise<StreetIndex> {
-  streets ??= getJson<StreetIndex>("/park/streets.json");
+  // A failed load is dropped, so the next try fetches again instead of reusing the failure.
+  streets ??= getJson<StreetIndex>("/park/streets.json").catch((error) => {
+    streets = null;
+    throw error;
+  });
   return streets;
 }
 
