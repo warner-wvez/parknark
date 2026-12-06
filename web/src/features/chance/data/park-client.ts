@@ -1,6 +1,7 @@
 /**
  * Fetches the published squares, street index, and citywide tables from /park (copied from
- * out/park by scripts/copy-park-data.mjs). Each file is fetched once per page and kept.
+ * out/park by scripts/copy-park-data.mjs). Each file is fetched once per page and kept; a failed
+ * fetch is dropped, so Try again fetches it again.
  */
 import { assembleBlock, cellsAround } from "../lib/cells";
 import type { BlockFile, CellFile, CitywideTable, DayGroup, Meta, StreetIndex } from "../types";
@@ -15,19 +16,26 @@ async function getJson<T>(url: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** One fetch per file per page; a failed one is dropped, so the next try fetches again. */
+function keep<T>(kept: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
+  let loading = kept.get(key);
+  if (!loading) {
+    loading = load();
+    kept.set(key, loading);
+    loading.catch(() => kept.delete(key));
+  }
+  return loading;
+}
+
 /** A square's file, or null for a square with no blocks (no file is published for it). */
 function loadCell(name: string): Promise<CellFile | null> {
-  if (!cells.has(name)) {
-    cells.set(
-      name,
-      fetch(`/park/cells/${name}.json`).then((r) => {
-        if (r.status === 404) return null;
-        if (!r.ok) throw new Error(`square ${name}: ${r.status}`);
-        return r.json() as Promise<CellFile>;
-      }),
-    );
-  }
-  return cells.get(name)!;
+  return keep(cells, name, () =>
+    fetch(`/park/cells/${name}.json`).then((r) => {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`square ${name}: ${r.status}`);
+      return r.json() as Promise<CellFile>;
+    }),
+  );
 }
 
 export async function loadCellsAround(point: [number, number], meta: Meta, reach = 1): Promise<CellFile[]> {
@@ -50,6 +58,5 @@ export function loadStreets(): Promise<StreetIndex> {
 
 export function loadCitywide(group: DayGroup, inSeason: boolean): Promise<CitywideTable> {
   const name = `${group}-${inSeason ? "in" : "out"}`;
-  if (!tables.has(name)) tables.set(name, getJson<CitywideTable>(`/park/citywide/${name}.json`));
-  return tables.get(name)!;
+  return keep(tables, name, () => getJson<CitywideTable>(`/park/citywide/${name}.json`));
 }

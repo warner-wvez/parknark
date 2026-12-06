@@ -6,8 +6,13 @@ import { loadCitywide } from "../data/park-client";
 import { dayGroup } from "../lib/chance";
 import type { CitywideTable, Meta } from "../types";
 
-export function useCitywide(meta: Meta, day: string | null, needed: boolean): CitywideTable | null {
+export type CitywideState = { table: CitywideTable | null; failed: boolean; retry: () => void };
+
+export function useCitywide(meta: Meta, day: string | null, needed: boolean): CitywideState {
   const [tables, setTables] = useState<Record<string, CitywideTable>>({});
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  // Each Try again starts the load over.
+  const [attempt, setAttempt] = useState(0);
   const inSeason = day !== null && meta.sweeping_months.includes(Number(day.slice(5, 7)));
   const key = day === null ? null : `${dayGroup(day)}-${inSeason ? "in" : "out"}`;
 
@@ -16,12 +21,17 @@ export function useCitywide(meta: Meta, day: string | null, needed: boolean): Ci
     let live = true;
     loadCitywide(dayGroup(day), inSeason).then(
       (table) => live && setTables((prev) => ({ ...prev, [key]: table })),
-      () => undefined,
+      () => live && setFailedKey(key),
     );
     return () => {
       live = false;
     };
-  }, [needed, day, key, inSeason, tables]);
+  }, [needed, day, key, inSeason, tables, attempt]);
 
-  return key === null ? null : (tables[key] ?? null);
+  const table = key === null ? null : (tables[key] ?? null);
+  const retry = () => {
+    setFailedKey(null);
+    setAttempt((n) => n + 1);
+  };
+  return { table, failed: table === null && key !== null && failedKey === key, retry };
 }

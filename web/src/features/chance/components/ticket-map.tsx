@@ -5,7 +5,8 @@
  * The map instance lives in a ref: it changes without re-rendering the page.
  */
 import { LngLatBounds, Map as MapLibre, NavigationControl, Popup, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
+import { EmptyState } from "@/vendor/uistacks/empty-state";
 import { CHICAGO_CENTER, ILLINOIS_BBOX, MAP_STYLE } from "../constants";
 
 // Copied there by scripts/copy-map-worker.mjs before dev and build.
@@ -26,6 +27,18 @@ type Props = {
   panelRef: RefObject<HTMLElement | null>;
   bannerRef: RefObject<HTMLElement | null>;
 };
+
+let webgl2: boolean | null = null;
+/** MapLibre draws only with WebGL2 and throws without it; checked once per page. */
+function canDraw(): boolean {
+  if (webgl2 === null) {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    webgl2 = gl !== null;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return webgl2;
+}
+const noSubscribe = () => () => {};
 
 function themeColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -61,9 +74,12 @@ function asFeatures(points: (MapPoint & { shade?: string })[]): GeoJSON.FeatureC
 export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
+  // Without it the map is left out and the rest of the screen works as before.
+  const drawable = useSyncExternalStore(noSubscribe, canDraw, () => true);
 
   useEffect(() => {
-    if (!containerRef.current) return;
+    // Asked here too: the first render after the page loads uses the server's answer (true).
+    if (!canDraw() || !containerRef.current) return;
     const map = new MapLibre({
       container: containerRef.current,
       style: MAP_STYLE(mapKey),
@@ -128,7 +144,7 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef }
       map.remove();
       mapRef.current = null;
     };
-  }, [mapKey]);
+  }, [mapKey, drawable]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -160,7 +176,17 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef }
   // sits on a wrapper around it.
   return (
     <div className="absolute inset-0" role="region" aria-label="Map of Illinois">
-      <div ref={containerRef} className="h-full w-full" />
+      {drawable ? (
+        <div ref={containerRef} className="h-full w-full" />
+      ) : (
+        <div className="grid h-full w-full place-items-center p-4">
+          <EmptyState
+            variant="error"
+            title="The map can't draw in this browser"
+            description="It needs WebGL, which is turned off here. The chance and the numbers still work."
+          />
+        </div>
+      )}
     </div>
   );
 }

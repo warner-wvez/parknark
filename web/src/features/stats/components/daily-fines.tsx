@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { useElementWidth } from "@/features/shared/hooks/use-element-width";
+import { ChartFailed } from "@/features/shared/components/charts/chart-failed";
 import { useUnovis } from "@/features/shared/hooks/use-unovis";
 import { countText, dayText, dollarsText, monthDay, shortDayText } from "@/features/shared/lib/format";
 
@@ -31,7 +32,7 @@ type Props = {
 };
 
 export function DailyFines({ all, first, last, holidays, label }: Props) {
-  const U = useUnovis();
+  const { U, failed, retry } = useUnovis();
   const { ref: mainRef, width } = useElementWidth<HTMLDivElement>();
   const overview = useRef<HTMLDivElement>(null);
   const pageRange = `${first}/${last}`;
@@ -155,10 +156,12 @@ export function DailyFines({ all, first, last, holidays, label }: Props) {
         </span>
       </p>
       <div role="img" aria-label={`${label}. Holidays are labeled on the line.`}>
-        <div ref={mainRef} aria-hidden className="relative w-full" style={{ minHeight: MAIN_H }} />
+        <div ref={mainRef} aria-hidden className="relative w-full" style={{ minHeight: failed ? 0 : MAIN_H }} />
       </div>
+      {/* After the chart box: a role="img" box reads only its label. The table still has every day. */}
+      {failed && <ChartFailed onRetry={retry} />}
       {/* Every day in the files; drag across it, or drag either end, to pick the days above. */}
-      <div className="pn-brush">
+      <div className={failed ? "hidden" : "pn-brush"}>
         <p className="text-meta text-gray">Drag across this small chart to pick days</p>
         <div ref={overview} aria-hidden className="relative w-full touch-pan-y" style={{ minHeight: OVERVIEW_H }} />
       </div>

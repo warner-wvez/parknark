@@ -8,6 +8,7 @@
  */
 import { useEffect } from "react";
 import { useElementWidth } from "@/features/shared/hooks/use-element-width";
+import { ChartFailed } from "@/features/shared/components/charts/chart-failed";
 import { useUnovis } from "@/features/shared/hooks/use-unovis";
 import { clockText } from "../lib/format";
 
@@ -30,7 +31,7 @@ type Props = {
 };
 
 export function QuietHourBars({ counts, n, quietStart, quietEnd, start, days, label }: Props) {
-  const U = useUnovis();
+  const { U, failed, retry } = useUnovis();
   const { ref, width } = useElementWidth<HTMLDivElement>();
 
   useEffect(() => {
@@ -91,8 +92,12 @@ export function QuietHourBars({ counts, n, quietStart, quietEnd, start, days, la
   }, [U, ref, width, counts, n, quietStart, quietEnd, start, days]);
 
   return (
-    <div role="img" aria-label={label} className="w-full">
-      <div ref={ref} aria-hidden className="relative w-full" style={{ minHeight: HEIGHT }} />
-    </div>
+    <>
+      <div role="img" aria-label={label} className="w-full">
+        <div ref={ref} aria-hidden className="relative w-full" style={{ minHeight: failed ? 0 : HEIGHT }} />
+      </div>
+      {/* After the chart box: a role="img" box reads only its label. */}
+      {failed && <ChartFailed onRetry={retry} />}
+    </>
   );
 }

@@ -32,6 +32,7 @@ import { OpeningTiles } from "./opening-tiles";
 import { SearchBox } from "./search-box";
 import { StartHint } from "./start-hint";
 import { TicketMap, type MapPoint, type ShadedPoint } from "./ticket-map";
+import { SectionBoundary } from "@/features/shared/components/ui/section-boundary";
 
 const DEFAULT_STAY = 60;
 const NO_POINTS: MapPoint[] = [];
@@ -102,8 +103,8 @@ export function ChanceMap() {
   const block = blockState?.status === "ready" ? blockState.block : null;
   const addressIndex = block && state.spot?.kind === "address" ? block.addresses.indexOf(state.spot.label) : -1;
   const lonely = block !== null && day !== null && !hasBusyNeighbor(meta, block, day);
-  const citywide = useCitywide(meta, day, lonely);
-  const result = useChance(meta, block, addressIndex >= 0 ? addressIndex : null, day, start, state.stay, citywide);
+  const city = useCitywide(meta, day, lonely);
+  const result = useChance(meta, block, addressIndex >= 0 ? addressIndex : null, day, start, state.stay, city.table);
   const nearby = useNearby(meta, block, day, start, state.stay);
   const listed = useMemo(() => nearby?.slice(0, meta.nearby_ranked) ?? null, [nearby, meta]);
   // The nearby row belongs to one block's card: picking another block closes it.
@@ -245,19 +246,23 @@ export function ChanceMap() {
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
               {state.spot ? (
-                <ChanceCard
-                  spot={state.spot}
-                  blockState={blockState}
-                  nearby={listed}
-                  onNearbyToggle={setNearbyOpen}
-                  example={state.example}
-                  result={result}
-                  when={state.when}
-                  day={day}
-                  start={start}
-                  stay={state.stay}
-                  dispatch={dispatch}
-                />
+                // Keyed by block: picking another spot draws a fresh card.
+                <SectionBoundary key={state.spot.block} name="this spot's card">
+                  <ChanceCard
+                    spot={state.spot}
+                    blockState={blockState}
+                    city={city}
+                    nearby={listed}
+                    onNearbyToggle={setNearbyOpen}
+                    example={state.example}
+                    result={result}
+                    when={state.when}
+                    day={day}
+                    start={start}
+                    stay={state.stay}
+                    dispatch={dispatch}
+                  />
+                </SectionBoundary>
               ) : (
                 <StartHint onPick={pick} />
               )}
@@ -266,7 +271,9 @@ export function ChanceMap() {
         )}
       </div>
       {/* After the panel, so the keyboard reaches the search and the card before the map. */}
-      <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={settled || deepLink ? points : NO_POINTS} nearby={nearbyPoints} panelRef={panelRef} bannerRef={bannerRef} />
+      <SectionBoundary name="the map" align="center">
+        <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={settled || deepLink ? points : NO_POINTS} nearby={nearbyPoints} panelRef={panelRef} bannerRef={bannerRef} />
+      </SectionBoundary>
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>
   );

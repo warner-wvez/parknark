@@ -9,6 +9,7 @@
  */
 import { useEffect } from "react";
 import { useElementWidth } from "@/features/shared/hooks/use-element-width";
+import { ChartFailed } from "@/features/shared/components/charts/chart-failed";
 import { useUnovis } from "@/features/shared/hooks/use-unovis";
 import { dayText } from "@/features/shared/lib/format";
 import type { CalendarDay } from "../lib/chance";
@@ -34,7 +35,7 @@ export function calendarLayout(days: CalendarDay[], width: number) {
 }
 
 export function CalendarSquares({ days, label }: { days: CalendarDay[]; label: string }) {
-  const U = useUnovis();
+  const { U, failed, retry } = useUnovis();
   // Unovis takes over the element it draws in (its role, its label), so the name sits on a wrapper.
   const { ref, width } = useElementWidth<HTMLDivElement>();
   const layout = calendarLayout(days, width || 320);
@@ -72,8 +73,12 @@ export function CalendarSquares({ days, label }: { days: CalendarDay[]; label: s
   }, [U, ref, width, days]);
 
   return (
-    <div role="img" aria-label={label} className="w-full">
-      <div ref={ref} aria-hidden className="relative w-full" style={{ minHeight: layout.height }} />
-    </div>
+    <>
+      <div role="img" aria-label={label} className="w-full">
+        <div ref={ref} aria-hidden className="relative w-full" style={{ minHeight: failed ? 0 : layout.height }} />
+      </div>
+      {/* After the chart box: a role="img" box reads only its label. */}
+      {failed && <ChartFailed onRetry={retry} />}
+    </>
   );
 }

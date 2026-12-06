@@ -19,7 +19,7 @@ export function useNearby(
   stay: number,
 ): NearbyBlock[] | null {
   const [squares, setSquares] = useState<{ name: string; cells: CellFile[] } | null>(null);
-  const citywide = useCitywide(meta, day, squares !== null);
+  const { table: citywide } = useCitywide(meta, day, squares !== null);
 
   useEffect(() => {
     if (!block) return;

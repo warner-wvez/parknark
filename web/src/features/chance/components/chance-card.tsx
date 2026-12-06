@@ -8,8 +8,10 @@
 import { X } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useParkDataContext } from "../context/park-data";
+import { EmptyState } from "@/vendor/uistacks/empty-state";
 import type { BlockState } from "../hooks/use-block";
 import type { CardAction, When } from "../hooks/use-card-state";
+import type { CitywideState } from "../hooks/use-citywide";
 import type { ChanceResult } from "../hooks/use-chance";
 import { isoOfOffset } from "../lib/chance";
 import { addressLabel } from "../lib/format";
@@ -27,6 +29,8 @@ import { WhenControls } from "./when-controls";
 type Props = {
   spot: Spot;
   blockState: BlockState | null;
+  /** The citywide table, for a block with no busy block nearby: whether it failed and how to try again. */
+  city: CitywideState;
   example: boolean;
   result: ChanceResult | null;
   when: When;
@@ -38,18 +42,19 @@ type Props = {
   onNearbyToggle: (open: boolean) => void;
 };
 
-export function ChanceCard({ spot, blockState, example, result, when, day, start, stay, dispatch, nearby, onNearbyToggle }: Props) {
+export function ChanceCard({ spot, blockState, city, example, result, when, day, start, stay, dispatch, nearby, onNearbyToggle }: Props) {
   const { meta } = useParkDataContext();
   const block = blockState?.status === "ready" ? blockState.block : null;
   const reduceMotion = useReducedMotion();
   const dateOf = (offset: number) => isoOfOffset(meta, offset);
   const ready = result !== null && block !== null && day !== null && start !== null;
-  const waiting =
+  const waiting = blockState?.status === "loading" ? "Loading this block's tickets." : "Finding the time in Chicago.";
+  const failed =
     blockState?.status === "error"
-      ? "This block's tickets did not load. Try again in a moment."
-      : blockState?.status === "loading"
-        ? "Loading this block's tickets."
-        : "Finding the time in Chicago.";
+      ? { what: "This block's tickets", retry: blockState.retry }
+      : ready && city.failed && result.chance.estimate === null
+        ? { what: "The city's numbers for this block", retry: city.retry }
+        : null;
 
   return (
     <motion.article
@@ -76,7 +81,15 @@ export function ChanceCard({ spot, blockState, example, result, when, day, start
       </header>
 
       <div className="flex flex-col gap-2">
-        {ready ? (
+        {failed ? (
+          <EmptyState
+            variant="error"
+            align="start"
+            title={`${failed.what} did not load`}
+            description="Check your connection and try again."
+            primaryAction={{ label: "Try again", onClick: failed.retry }}
+          />
+        ) : ready ? (
           <PercentBlock chance={result.chance} start={start} stay={stay} />
         ) : (
           <p className="text-body text-gray">{waiting}</p>
