@@ -92,3 +92,8 @@ export function dollarsText(amount: number): string {
 export function countText(count: number): string {
   return count.toLocaleString("en-US");
 }
+
+/** A count with its noun, right for 1 and for many: "1 ticket", "188 tickets". */
+export function countWords(count: number, one: string, many = `${one}s`): string {
+  return `${countText(count)} ${count === 1 ? one : many}`;
+}

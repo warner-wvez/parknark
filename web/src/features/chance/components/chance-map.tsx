@@ -2,7 +2,8 @@
 
 /**
  * The home screen: the Illinois map with the search and card panel over it. Holds the card's
- * state, works out the numbers once, and hands each part only what it shows.
+ * state, works out the numbers once, and hands each part only what it shows. An officer opened
+ * from the Data page's leaderboard (`?officer=`) takes the card's place until it is closed.
  */
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
@@ -33,9 +34,12 @@ import { SearchBox } from "./search-box";
 import { StartHint } from "./start-hint";
 import { TicketMap, type MapPoint, type ShadedPoint } from "./ticket-map";
 import { SectionBoundary } from "@/features/shared/components/ui/section-boundary";
+import { OfficerCard } from "@/features/officers/components/officer-card";
+import { useOfficerView } from "@/features/officers/hooks/use-officer-view";
 
 const DEFAULT_STAY = 60;
 const NO_POINTS: MapPoint[] = [];
+const NO_SHADED: ShadedPoint[] = [];
 const MOVE_MS = 550;
 const MOVE_EASE = [0.22, 1, 0.36, 1] as const;
 const FADE_MS = 150;
@@ -45,7 +49,8 @@ function subscribeNever() {
 }
 
 function hasSpotInUrl(): boolean {
-  return new URLSearchParams(window.location.search).has("at");
+  const params = new URLSearchParams(window.location.search);
+  return params.has("at") || params.has("officer");
 }
 
 // The opening grid's round buttons (the search, "i", close): 44 px on every device, the search box's height
@@ -59,6 +64,7 @@ export function ChanceMap() {
   const exampleSpot = useExampleSpot(example);
   const [state, dispatch] = useCardState(DEFAULT_STAY, exampleSpot);
   const limits = useMemo(() => ({ min: meta.min_minutes, step: meta.step_minutes }), [meta]);
+  const officer = useOfficerView();
   useUrlState(state, dispatch, DEFAULT_STAY, limits);
   const [howOpen, setHowOpen] = useState(false);
   const now = useChicagoNow(meta.step_minutes);
@@ -66,7 +72,8 @@ export function ChanceMap() {
   const bannerRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   // The app opens on its own screen (the city line and the tiles); nothing else shows until it is
-  // closed. A link to a spot (?at=, from a shared link or the Data page) goes straight to its card.
+  // closed. A link to a spot (?at=, from a shared link or the Data page) goes straight to its card,
+  // and a link to an officer (?officer=, from the leaderboard) straight to theirs.
   const deepLink = useSyncExternalStore(subscribeNever, hasSpotInUrl, () => false);
   const [closedByUser, setClosedByUser] = useState(false);
   const introOpen = !closedByUser && !deepLink;
@@ -134,7 +141,11 @@ export function ChanceMap() {
     [result, meta],
   );
 
-  const pick = (spot: NonNullable<typeof state.spot>) => dispatch({ type: "pick", spot });
+  // Picking a spot closes an open officer: the card shows one thing at a time.
+  const pick = (spot: NonNullable<typeof state.spot>) => {
+    officer.close();
+    dispatch({ type: "pick", spot });
+  };
   // A spot picked on the opening screen (a search result, an example, the busiest block) closes it
   // onto that spot's card.
   const pickFromOpening = (spot: NonNullable<typeof state.spot>) => {
@@ -238,14 +249,29 @@ export function ChanceMap() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: reduceMotion ? 0 : 0.35 }}
             ref={panelRef}
-            aria-label="Ticket chance"
+            aria-label={officer.view ? `Officer ${officer.view.officer}` : "Ticket chance"}
             className="pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:mt-auto max-sm:max-h-[45dvh] sm:w-[380px]"
           >
             <div className="shrink-0 p-4 pb-2">
               <SearchBox onPick={pick} />
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
-              {state.spot ? (
+              {officer.view && officer.state ? (
+                <SectionBoundary key={officer.view.officer} name="this officer's card">
+                  <OfficerCard
+                    officer={officer.view.officer}
+                    range={officer.view.range}
+                    state={officer.state}
+                    shift={officer.shift}
+                    shiftState={officer.shiftState}
+                    onShift={officer.openShift}
+                    picked={officer.picked}
+                    onPick={officer.pick}
+                    onClose={officer.close}
+                    types={meta.types}
+                  />
+                </SectionBoundary>
+              ) : state.spot ? (
                 // Keyed by block: picking another spot draws a fresh card.
                 <SectionBoundary key={state.spot.block} name="this spot's card">
                   <ChanceCard
@@ -272,7 +298,18 @@ export function ChanceMap() {
       </div>
       {/* After the panel, so the keyboard reaches the search and the card before the map. */}
       <SectionBoundary name="the map" align="center">
-        <TicketMap mapKey={mapKey} focus={block?.center ?? state.spot?.center ?? null} points={settled || deepLink ? points : NO_POINTS} nearby={nearbyPoints} panelRef={panelRef} bannerRef={bannerRef} />
+        {/* An open officer has the map to themselves: the spot's block and tickets wait until it closes. */}
+        <TicketMap
+          mapKey={mapKey}
+          focus={officer.view ? null : (block?.center ?? state.spot?.center ?? null)}
+          points={officer.view || !(settled || deepLink) ? NO_POINTS : points}
+          nearby={officer.view ? NO_SHADED : nearbyPoints}
+          panelRef={panelRef}
+          bannerRef={bannerRef}
+          officer={officer.map}
+          picked={officer.picked}
+          onPin={officer.pick}
+        />
       </SectionBoundary>
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
     </main>

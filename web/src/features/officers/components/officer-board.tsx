@@ -10,7 +10,8 @@
  * His picks: gold, silver and bronze medals from theme colors; the tickets with no readable officer
  * sit in their place by the ranking as one unranked row, "Unknown officer" (as Second City does),
  * and a tap on it opens a one-line note; an arrow with the places moved since the same length of
- * time just before; the list runs across the page.
+ * time just before; the list runs across the page. A tap on an officer opens their card on the map
+ * (step 3 of the officer work).
  */
 import { useId, useState } from "react";
 import { ChoiceGroup } from "@/features/shared/components/ui/choice-group";
@@ -41,9 +42,14 @@ function Figures({ row }: { row: BoardRow }) {
   );
 }
 
-function OfficerRow({ row }: { row: BoardRow }) {
+function OfficerRow({ row, range }: { row: BoardRow; range: RangeKey }) {
   return (
-    <>
+    // A plain link, not Next's Link: the map page reads its address as the document loads, and an
+    // in-app move renders it before the address changes, so it would open with no officer.
+    <a
+      href={`/?officer=${row.officer}&range=${range}`}
+      className="pn-tap-band flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
+    >
       <span
         aria-hidden
         className="grid size-[34px] shrink-0 place-items-center rounded-full bg-blue text-meta font-semibold text-white tabular-nums max-sm:size-10"
@@ -57,7 +63,7 @@ function OfficerRow({ row }: { row: BoardRow }) {
         </span>
       </span>
       <Figures row={row} />
-    </>
+    </a>
   );
 }
 
@@ -114,7 +120,7 @@ export function OfficerBoard({ file, range }: Props) {
         // "Since Aug 8" has no stretch of time before it to compare with.
         deltas={range !== "all"}
         renderRow={(row) =>
-          row.officer === null ? <UnreadRow row={row} open={noteOpen} noteId={noteId} onToggle={toggleNote} /> : <OfficerRow row={row} />
+          row.officer === null ? <UnreadRow row={row} open={noteOpen} noteId={noteId} onToggle={toggleNote} /> : <OfficerRow row={row} range={range} />
         }
         renderBelow={(row) =>
           row.officer === null && (

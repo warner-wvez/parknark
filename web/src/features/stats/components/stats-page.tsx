@@ -123,7 +123,8 @@ export function StatsPage({ meta, stats, officers }: { meta: Meta; stats: StatsF
         <section className="flex flex-col gap-4">
           <Heading id="officers">{"The officers who wrote the\u00a0most"}</Heading>
           <p className="text-meta text-gray">
-            Ranked by fines or tickets, {inSentence}. Each officer goes by a made-up number, never a badge number.
+            Ranked by fines or tickets, {inSentence}. Each officer goes by a made-up number, never a badge number. Tap
+            one to see their tickets on the map.
           </p>
           <SectionBoundary name="this list">
             <OfficerBoard file={officers} range={range} />

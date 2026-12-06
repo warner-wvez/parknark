@@ -4,7 +4,8 @@
  * Keeps the spot, start time, and stay in the address bar so a result can be sent to someone:
  * `?at=204+E+Ohio+St&stay=240&when=2026-11-24T13:00`. A place name carries its block too
  * (`&block=200+E+OHIO+ST`). Read once when the page opens (the spot needs the street list), then
- * written on every change. The example spot and the defaults stay out of the address.
+ * written on every change. The example spot and the defaults stay out of the address. Only its own
+ * keys are written: the rest of the address (an open officer's) is kept as it is.
  */
 import { useEffect, useRef } from "react";
 import { loadStreets } from "../data/park-client";
@@ -25,6 +26,8 @@ function spotFrom(params: URLSearchParams, streets: StreetIndex): Spot | null {
   }
   return findAddress(at, streets)[0] ?? null;
 }
+
+const OWN = new Set(["at", "block", "stay", "when"]);
 
 function paramsFrom(state: CardState, defaultStay: number): URLSearchParams {
   const params = new URLSearchParams();
@@ -82,7 +85,9 @@ export function useUrlState(
 
   useEffect(() => {
     if (!restored.current) return;
-    const query = paramsFrom(state, defaultStay).toString();
+    const params = paramsFrom(state, defaultStay);
+    for (const [key, value] of new URLSearchParams(window.location.search)) if (!OWN.has(key)) params.set(key, value);
+    const query = params.toString();
     const url = `${window.location.pathname}${query ? `?${query}` : ""}`;
     if (url !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", url);
   }, [state, defaultStay]);
