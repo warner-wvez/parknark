@@ -386,3 +386,37 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   circle, a 10 px icon), each still a 44 px tap, in a row only as tall as the circles, so the glass
   above the grid is 46 px instead of 72 (his ask: the top border was too big). With the GPU on, the
   live glass costs about 15% of the frame rate on a laptop (49 fps against 58 without the filter).
+- **Opening search across the top, from UI Stacks (Warner, 2026-12-05):** the search leaves its
+  tile and becomes UI Stacks' Expanding search (MIT, vendored in web/src/vendor/uistacks with its
+  license, each file listing what changed for ParkNark): a round button in the glass's top row,
+  the same size and look as the "i" and close buttons, that opens across the row up to the "i".
+  Open and empty, it lists the five most ticketed blocks of the last 30 days, with their tickets
+  and fines, to tap. Typing searches every ticketed street and, for a place name, MapTiler, as the
+  map's search does. Full address search needs no new building; intersections (the ticket data has
+  no cross streets) and the most ticketed single addresses or whole streets (only the top 10
+  blocks of each range are published today) would each need a new export.
+- **Findings plain on the glass (Warner, 2026-12-05):** the moving and colored backgrounds behind
+  the findings go ("the text and graphs will be sitting on liquid glass anyway"). On the glass the
+  white text turns ink and the chart dots blue. This replaces the earlier five-color backgrounds.
+- **UI Stacks' glass is ParkNark's glass (Warner, 2026-12-05):** in place of SakaniUI's liquid
+  glass, two layers from UI Stacks' Glass look (theme.css): the card, white at 68%, and the
+  overlay, white at 78% with a deeper shadow, both frosting what is behind them. Glass on glass:
+  a list or menu that opens over cards is the overlay layer, and a card with focus or an open menu
+  in it rises over the cards beside it, so its menu is never covered. Each box of the opening grid
+  sits on its own card, on the grid's card (his ask: each box separated and cleaner); a card on a
+  card skips the blur, since only a flat fill is behind it.
+- **Search states and the map's search (Warner, 2026-12-05):** while a search looks, the list
+  shows UI Stacks' Skeleton rows; with nothing found, or the street list or place search not
+  answering, UI Stacks' Empty state says what to try, with "Clear search" or "Try again". The
+  map panel's search becomes UI Stacks' Search input in ParkNark's search box, with a Recent list
+  of the last five spots picked, kept only on the device, and Cmd+K to reach it on a computer.
+- **Search closing motion (Warner, 2026-12-05):** matched to UI Stacks' own demo, recorded frame
+  by frame: the search stays a round pill while it grows and folds (it had squared its corners),
+  its list fades out in about 0.1 s instead of vanishing, and a second tap on the magnifier folds
+  it, as in the demo, where the close button sits where the search was tapped. That tap area is
+  the whole 44 px circle, so the typed text starts 5 px further right.
+- **Round buttons (Warner's picks, 2026-12-05):** from a page of live options in the app, the
+  search, "i" and close are 44 px on every device, the search box's height, so the open search
+  matches the map's search box (option A, over 36 px with a mouse). The folded search waits at the
+  glass's left edge and opens to the right (over waiting beside the "i"): map apps put search at
+  the top left, ParkNark's own map does too, and the magnifier stays under the finger.
