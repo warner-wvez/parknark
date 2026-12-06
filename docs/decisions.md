@@ -486,3 +486,28 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
 - **Unused code deleted (Warner, 2026-12-06):** the three React Bits shader backgrounds, SakaniUI's
   liquid glass and glass-filter (about 2,600 lines) had no caller after the glass and bento picks,
   and three.js went with them.
+
+## 2026-12-06: the officer card on the map
+
+- **Opening an officer (step 3):** a tap on a leaderboard officer opens their card on the map page,
+  in the panel where the spot card sits, with the range the leaderboard showed. The card shows their
+  tickets, fines and shifts in the range, when they usually start and end, the shift timeline on
+  top (Warner's pick, 2026-12-05) and the shift list under it, and every ticket as a dot on the map.
+  A bar or a row opens a shift: its tickets newest first, and its route on the map in Walz's three
+  beats (numbered pins, the line about 250 ms later, the map fits about 400 ms in). A row and its
+  pin light together. Closing returns to the spot card.
+- **The address holds the view:** `?officer=731&range=30`, plus `&shift=2026-12-04-1701`. Opening a
+  shift from the list adds a history entry, so the phone's Back returns to the list; the arrows and
+  close do not add one. Escape steps back once. The leaderboard row is a plain link: the map page
+  reads its address as the document loads, and Next's in-app move would render it first.
+- **Edge cases:** a number no officer has says so and links to the Data page; a range with no
+  tickets (an old link) says so with the latest shift's day and links to all their shifts; a stale
+  shift or range in the address is tidied; tickets with no map spot are gray and say "not on the
+  map".
+- **Calls made inside the picks:** fines in ink, as on the leaderboard (the demo had green); all
+  timeline bars blue in the range view; a line saying how many tickets have no spot on the map.
+- **Taps on touch screens:** every control that grew to 44 px below 640 px wide now grows on any
+  touch screen too (iPads), as the range buttons did in step 2.
+- **Open for Warner:** a rank line on the card (the checklist's "a number needs context"), and the
+  long card for a busy officer since Aug 8 (66 shifts in both the timeline and the list). Both go on
+  the step 5 picks page. Report: `reports/impeccable/AUDIT-step3-2026-12-06.md`.
