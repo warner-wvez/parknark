@@ -275,7 +275,7 @@ export function SearchInput({
               transition={spring}
               onMouseDown={(e) => e.preventDefault()}
               onClick={clear}
-              className="grid size-9 shrink-0 place-items-center rounded-full text-gray transition-colors hover:text-ink max-sm:size-11"
+              className="grid size-9 shrink-0 place-items-center rounded-full text-gray transition-colors hover:text-ink max-sm:size-11 pointer-coarse:size-11"
             >
               <X size={16} weight="bold" />
             </motion.button>
@@ -325,7 +325,7 @@ export function SearchInput({
                     transition={spring}
                     onPointerMove={() => i !== hot && setActive(i)}
                     onClick={() => pick(r)}
-                    className={`group/row flex min-h-9 cursor-pointer items-center gap-2.5 rounded-sm pr-0 pl-2.5 transition-colors max-sm:min-h-11 ${i === hot ? "bg-ink/5" : ""}`}
+                    className={`group/row flex min-h-9 cursor-pointer items-center gap-2.5 rounded-sm pr-0 pl-2.5 transition-colors max-sm:min-h-11 pointer-coarse:min-h-11 ${i === hot ? "bg-ink/5" : ""}`}
                   >
                     <Clock aria-hidden size={16} className="shrink-0 text-gray" />
                     <span className="min-w-0 flex-1 truncate text-body text-ink">{r}</span>
@@ -337,7 +337,7 @@ export function SearchInput({
                         e.stopPropagation();
                         remove(r);
                       }}
-                      className={`grid size-9 shrink-0 place-items-center rounded-full text-gray transition-[opacity,color] hover:text-ink max-sm:size-11 [@media(hover:none)]:opacity-100 ${
+                      className={`grid size-9 shrink-0 place-items-center rounded-full text-gray transition-[opacity,color] hover:text-ink max-sm:size-11 pointer-coarse:size-11 [@media(hover:none)]:opacity-100 ${
                         i === hot ? "opacity-100" : "opacity-0 group-hover/row:opacity-100"
                       }`}
                     >

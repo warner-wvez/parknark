@@ -74,7 +74,7 @@ export function ChanceCard({ spot, blockState, city, example, result, when, day,
           type="button"
           aria-label="Close this spot"
           onClick={() => dispatch({ type: "clear" })}
-          className="pn-tap -mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-sm text-gray focus-visible:outline-2 focus-visible:outline-blue max-sm:size-11"
+          className="pn-tap -mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-sm text-gray focus-visible:outline-2 focus-visible:outline-blue max-sm:size-11 pointer-coarse:size-11"
         >
           <X size={18} weight="bold" aria-hidden />
         </button>

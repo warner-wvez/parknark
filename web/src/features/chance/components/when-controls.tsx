@@ -58,7 +58,7 @@ export function WhenControls({ when, day, start, step, dispatch }: Props) {
             <input
               type="date"
               defaultValue={day}
-              className="min-h-9 rounded-sm px-2 text-body text-ink shadow-line max-sm:min-h-11"
+              className="min-h-9 rounded-sm px-2 text-body text-ink shadow-line max-sm:min-h-11 pointer-coarse:min-h-11"
               onChange={(e) => e.target.value && dispatch({ type: "when", day: e.target.value, start })}
             />
           </label>
@@ -68,7 +68,7 @@ export function WhenControls({ when, day, start, step, dispatch }: Props) {
               type="time"
               step={step * 60}
               defaultValue={timeValue(start)}
-              className="min-h-9 rounded-sm px-2 text-body text-ink shadow-line max-sm:min-h-11"
+              className="min-h-9 rounded-sm px-2 text-body text-ink shadow-line max-sm:min-h-11 pointer-coarse:min-h-11"
               onChange={(e) => {
                 const [h, m] = e.target.value.split(":").map(Number);
                 if (Number.isFinite(h) && Number.isFinite(m)) {

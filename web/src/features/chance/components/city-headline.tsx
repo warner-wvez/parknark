@@ -27,7 +27,7 @@ function HowButton({ onClick, className }: { onClick: () => void; className?: st
       type="button"
       onClick={onClick}
       className={cn(
-        "pn-tap-text -my-2 min-h-9 font-semibold text-blue-deep focus-visible:outline-2 focus-visible:outline-blue max-sm:min-h-11",
+        "pn-tap-text -my-2 min-h-9 font-semibold text-blue-deep focus-visible:outline-2 focus-visible:outline-blue max-sm:min-h-11 pointer-coarse:min-h-11",
         className,
       )}
     >

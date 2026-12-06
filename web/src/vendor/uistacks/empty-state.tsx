@@ -64,7 +64,7 @@ const ease = [0.22, 1, 0.36, 1] as const;
 
 function ActionButton({ action, kind }: { action: EmptyStateAction; kind: "primary" | "secondary" }) {
   const look = kind === "primary" ? "bg-blue text-white" : "bg-white text-ink shadow-line";
-  const box = `pn-tap inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-sm px-[15px] text-ctl font-semibold whitespace-nowrap aria-busy:cursor-progress focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue max-sm:min-h-11 ${look}`;
+  const box = `pn-tap inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-sm px-[15px] text-ctl font-semibold whitespace-nowrap aria-busy:cursor-progress focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue max-sm:min-h-11 pointer-coarse:min-h-11 ${look}`;
   const body = (
     <>
       {action.loading ? <CircleNotch size={16} weight="bold" aria-hidden className="motion-safe:animate-spin" /> : action.icon}
