@@ -27,7 +27,7 @@ function HowButton({ onClick, className }: { onClick: () => void; className?: st
       type="button"
       onClick={onClick}
       className={cn(
-        "-my-2 min-h-9 font-semibold text-blue-deep focus-visible:outline-2 focus-visible:outline-blue max-sm:min-h-11",
+        "pn-tap-text -my-2 min-h-9 font-semibold text-blue-deep focus-visible:outline-2 focus-visible:outline-blue max-sm:min-h-11",
         className,
       )}
     >
@@ -70,7 +70,7 @@ export function CityHeadline({ now, onHowItWorks, rotation }: Props) {
           type="button"
           onClick={rotation.pick}
           aria-label={`Show tickets ${labels[(index + 1) % labels.length].slice(0, -1)}`}
-          className="rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
+          className="pn-tap-text rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
         >
           <MorphingText texts={labels} index={index} className="text-blue-deep" />
         </button>

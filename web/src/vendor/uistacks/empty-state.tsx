@@ -11,7 +11,8 @@
  *  - ParkNark's type sizes, ink and gray text, and its buttons: blue for the main action and white
  *    with a thin line for the second, 4 px corners, 36 px tall with a mouse and 44 px on phones;
  *  - `meta` is plain gray text, not a pill (Warner, 2026-11-13: no pill tags);
- *  - a spinning circle (the search's own) in place of the AI dot loader while an action runs.
+ *  - a spinning circle (the search's own) in place of the AI dot loader while an action runs;
+ *  - the app's button states (pn-tap: a faint tint on hover, 97% when pressed) in place of whileTap.
  */
 import { useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -61,26 +62,25 @@ export interface EmptyStateProps {
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-function ActionButton({ action, kind, reduce }: { action: EmptyStateAction; kind: "primary" | "secondary"; reduce: boolean }) {
+function ActionButton({ action, kind }: { action: EmptyStateAction; kind: "primary" | "secondary" }) {
   const look = kind === "primary" ? "bg-blue text-white" : "bg-white text-ink shadow-line";
-  const box = `inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-sm px-[15px] text-ctl font-semibold whitespace-nowrap aria-busy:cursor-progress focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue max-sm:min-h-11 ${look}`;
+  const box = `pn-tap inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-sm px-[15px] text-ctl font-semibold whitespace-nowrap aria-busy:cursor-progress focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue max-sm:min-h-11 ${look}`;
   const body = (
     <>
       {action.loading ? <CircleNotch size={16} weight="bold" aria-hidden className="motion-safe:animate-spin" /> : action.icon}
       {action.label}
     </>
   );
-  const tap = reduce || action.loading ? undefined : { scale: 0.97 };
   if (action.href)
     return (
-      <motion.a href={action.href} whileTap={tap} onClick={action.onClick} aria-busy={action.loading || undefined} className={box}>
+      <a href={action.href} onClick={action.onClick} aria-busy={action.loading || undefined} className={box}>
         {body}
-      </motion.a>
+      </a>
     );
   return (
-    <motion.button type="button" whileTap={tap} onClick={() => !action.loading && action.onClick?.()} aria-busy={action.loading || undefined} className={box}>
+    <button type="button" onClick={() => !action.loading && action.onClick?.()} aria-busy={action.loading || undefined} className={box}>
       {body}
-    </motion.button>
+    </button>
   );
 }
 
@@ -125,8 +125,8 @@ export function EmptyState({
       )}
       {(primaryAction || secondaryAction) && (
         <motion.div {...rise(3)} className={`flex flex-wrap items-center gap-2 pt-2 ${center ? "justify-center" : ""}`}>
-          {primaryAction && <ActionButton action={primaryAction} kind="primary" reduce={reduce} />}
-          {secondaryAction && <ActionButton action={secondaryAction} kind="secondary" reduce={reduce} />}
+          {primaryAction && <ActionButton action={primaryAction} kind="primary" />}
+          {secondaryAction && <ActionButton action={secondaryAction} kind="secondary" />}
         </motion.div>
       )}
       {children && (

@@ -12,7 +12,7 @@ export function BusiestBlocks({ blocks }: Props) {
         <li key={block} className="border-t border-line first:border-t-0">
           <Link
             href={`/?at=${encodeURIComponent(addressLabel(block))}`}
-            className="flex min-h-11 items-center gap-3 rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-blue"
+            className="pn-tap-band flex min-h-11 items-center gap-3 rounded-sm py-2 focus-visible:outline-2 focus-visible:outline-blue"
           >
             <span className="w-5 shrink-0 text-meta text-gray tabular-nums">{i + 1}</span>
             <span className="flex min-w-0 flex-1 flex-col gap-1">

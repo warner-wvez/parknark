@@ -145,7 +145,7 @@ export function ChanceMap() {
     const { block, center } = highlights.busiest;
     pickFromOpening({ kind: "place", block, center, label: block });
   };
-  const round = "grid shrink-0 place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue";
+  const round = "pn-tap grid shrink-0 place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue";
 
   return (
     <main className="relative h-dvh w-full overflow-hidden" data-intro={introOpen ? "open" : undefined}>

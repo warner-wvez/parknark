@@ -23,7 +23,7 @@ export function StartHint({ onPick }: { onPick: (spot: Spot) => void }) {
             key={spot.label}
             type="button"
             onClick={() => onPick(spot)}
-            className="min-h-9 rounded-md bg-blue px-[15px] text-ctl font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue max-sm:min-h-11"
+            className="pn-tap min-h-9 rounded-md bg-blue px-[15px] text-ctl font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue max-sm:min-h-11"
           >
             {addressLabel(spot.label)}
           </button>

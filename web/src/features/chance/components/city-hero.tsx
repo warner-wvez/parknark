@@ -76,7 +76,7 @@ export function CityHero({ now, rotation }: Props) {
             onClick={rotation.pick}
             aria-label={`Show tickets ${windowLabel(windows[(index + 1) % windows.length])}`}
             // 44 px tall, the tap rule on phones; the words keep their size.
-            className="inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
+            className="pn-tap-text inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
           >
             <MorphingText texts={heads} index={index} className="text-blue-deep" />
           </button>
@@ -104,7 +104,7 @@ export function CityHero({ now, rotation }: Props) {
       {/* Left off phones to keep the headline short; the hours tile carries when officers write. */}
       {about && <p className="text-meta text-gray max-sm:hidden">Right now officers usually write {about} tickets an hour.</p>}
       <p className="flex flex-wrap items-center gap-x-4 text-ctl font-semibold">
-        <Link href="/data#money" className="inline-flex min-h-11 items-center gap-1 text-blue-deep focus-visible:outline-2 focus-visible:outline-blue">
+        <Link href="/data#money" className="pn-tap-text inline-flex min-h-11 items-center gap-1 text-blue-deep focus-visible:outline-2 focus-visible:outline-blue">
           See where the money comes from
           <ArrowRight size={14} weight="bold" aria-hidden />
         </Link>

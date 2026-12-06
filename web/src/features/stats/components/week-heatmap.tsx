@@ -103,7 +103,7 @@ export function WeekHeatmap({ grid, days, label }: Props) {
         <span>More (up to about {countText(Math.round(max))} an hour)</span>
       </div>
       <details className="text-meta text-gray">
-        <summary className="min-h-9 cursor-pointer text-blue">Show as a table</summary>
+        <summary className="pn-tap-text w-fit min-h-9 cursor-pointer text-blue">Show as a table</summary>
         <div className="overflow-x-auto">
           <table className="mt-1 text-body text-ink">
             <thead>

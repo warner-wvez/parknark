@@ -354,7 +354,7 @@ export function ExpandingSearch({
               onMouseDown={(e) => e.preventDefault()}
               onClick={close}
               style={{ width: size, height: size }}
-              className="grid shrink-0 place-items-center rounded-full text-gray outline-none transition-colors hover:text-ink focus-visible:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-blue"
+              className="grid shrink-0 place-items-center rounded-full text-gray transition-colors hover:text-ink focus-visible:text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-blue"
             >
               <X size={glyph - 2} weight="bold" aria-hidden />
             </motion.button>

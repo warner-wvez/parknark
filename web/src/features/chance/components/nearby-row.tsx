@@ -61,7 +61,7 @@ export function NearbyRow({ nearby, here, samePoints, onPick, onToggle }: Props)
               <button
                 type="button"
                 onClick={() => onPick(b)}
-                className="flex min-h-11 w-full items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-blue"
+                className="pn-tap-band flex min-h-11 w-full items-center gap-2 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-blue"
               >
                 <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full shadow-dot", DOT[s])} />
                 <span className="flex min-w-0 flex-1 flex-col">

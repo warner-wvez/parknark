@@ -166,7 +166,7 @@ export function DailyFines({ all, first, last, holidays, label }: Props) {
         <div ref={overview} aria-hidden className="relative w-full touch-pan-y" style={{ minHeight: OVERVIEW_H }} />
       </div>
       <details className="text-meta text-gray">
-        <summary className="flex min-h-11 cursor-pointer items-center text-blue">Show as a table</summary>
+        <summary className="pn-tap-text flex min-h-11 w-fit cursor-pointer items-center text-blue">Show as a table</summary>
         <table className="mt-1 w-full max-w-md text-body text-ink">
           <thead>
             <tr className="text-meta text-gray">

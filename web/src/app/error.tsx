@@ -12,7 +12,7 @@ export default function ErrorView({ reset }: { error: Error; reset: () => void }
         <button
           type="button"
           onClick={reset}
-          className="min-h-11 self-start rounded-md bg-blue px-[15px] text-ctl font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+          className="pn-tap min-h-11 self-start rounded-md bg-blue px-[15px] text-ctl font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
         >
           Try again
         </button>

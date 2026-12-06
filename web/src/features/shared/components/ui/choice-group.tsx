@@ -26,7 +26,8 @@ export function ChoiceGroup<T extends string | number>({ label, options, value, 
             aria-checked={chosen}
             onClick={() => onChange(option.value)}
             className={cn(
-              "min-h-9 rounded-sm px-1 text-ctl font-medium whitespace-nowrap text-ink max-sm:min-h-11 max-[359px]:px-0.5",
+              // 36 px with a mouse; 44 px on any touch screen, iPads too (Warner's pick, 2026-12-06).
+              "pn-tap min-h-9 rounded-sm px-1 text-ctl font-medium whitespace-nowrap text-ink max-sm:min-h-11 pointer-coarse:min-h-11 max-[359px]:px-0.5",
               "focus-visible:outline-2 focus-visible:outline-blue focus-visible:outline-offset-1",
               chosen ? "bg-surface text-blue-deep" : "bg-white shadow-line",
             )}

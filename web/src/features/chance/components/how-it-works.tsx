@@ -49,7 +49,7 @@ export function HowItWorks({ open, onClose }: Props) {
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="-mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-sm text-gray focus-visible:outline-2 focus-visible:outline-blue max-sm:size-11"
+            className="pn-tap -mt-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-sm text-gray focus-visible:outline-2 focus-visible:outline-blue max-sm:size-11"
           >
             <X size={18} weight="bold" aria-hidden />
           </button>

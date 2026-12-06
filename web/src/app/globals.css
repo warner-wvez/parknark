@@ -10,6 +10,93 @@ body {
   overscroll-behavior: none;
 }
 
+/* Tailwind 4 gives buttons the arrow; the hand says it can be clicked (Tailwind's upgrade guide). */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/*
+  Button states (Warner's picks, 2026-12-06, from the button-states picks page). On a computer a
+  hovered control takes a faint ink tint (ink at 4%, the search bar's own hover); a pressed one
+  shrinks to 97% (as the empty state's Try again did), only when the visitor has not asked for reduced motion.
+  - pn-tap: the tint fills the control's box (buttons with a background or padding of their own).
+  - pn-tap-band: the tint reaches 6 px past each side, full height (rows with no side padding).
+  - pn-tap-text: a 28 px band behind a text-only control, so the tint never hugs the letters.
+  pn-tap lays the tint as an inset shadow under the content and keeps any Tailwind shadow (the
+  thin line) around it; the other two draw it with ::before.
+*/
+@utility pn-tap {
+  transition:
+    scale 120ms ease-out,
+    box-shadow 150ms ease-out;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      box-shadow:
+        inset 0 0 0 100vmax color-mix(in srgb, var(--color-ink) 4%, transparent),
+        var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000),
+        var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled) {
+      scale: 0.97;
+    }
+  }
+}
+
+@utility pn-tap-band {
+  position: relative;
+  transition: scale 120ms ease-out;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 -6px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      scale: 0.97;
+    }
+  }
+}
+
+@utility pn-tap-text {
+  position: relative;
+  transition: scale 120ms ease-out;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 14px) -6px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-ink) 4%, transparent);
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      scale: 0.97;
+    }
+  }
+}
+
 body {
   font-family: var(--font-sans);
   font-size: var(--text-body);

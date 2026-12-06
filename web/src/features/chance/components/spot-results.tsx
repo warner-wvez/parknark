@@ -18,7 +18,7 @@ type Props = {
 };
 
 export const RESULT_ROW =
-  "flex min-h-11 w-full flex-col justify-center rounded-sm px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-blue";
+  "pn-tap flex min-h-11 w-full flex-col justify-center rounded-sm px-2 py-1 text-left focus-visible:outline-2 focus-visible:outline-blue";
 
 export function SpotResults({ search, id }: Props) {
   const { highlights } = useParkDataContext();
