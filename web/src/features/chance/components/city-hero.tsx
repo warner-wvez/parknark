@@ -5,7 +5,8 @@
  * numbers are figures the eye lands on: "In the last 30 days, Chicago made $7,132,447 in parking
  * tickets. That's 91,841 tickets." The window on top switches on its own (or on a tap), and both
  * figures spring to the new window. Below them, the fines of each day as a field of dots that can
- * be read day by day, how many tickets officers usually write right now, and the two doors.
+ * be read day by day, how many tickets officers usually write right now, and the door to where
+ * the money comes from. How it works opens from the "i" by the close button.
  * The corner banner shows the same rotation in one compact line once the screen closes.
  */
 import { ArrowRight } from "@phosphor-icons/react";
@@ -25,7 +26,7 @@ import { monthDay, sentenceCase, shortDayText } from "../lib/format";
 // with a little room to spare. Sizes both figures so together they fill the tile's width.
 const CHAR_EM = 0.56;
 
-type Props = { now: ChicagoNow | null; onHowItWorks: () => void; rotation: CityRotation };
+type Props = { now: ChicagoNow | null; rotation: CityRotation };
 
 function Figure({ before, value, after, className }: { before: string; value: ReactNode; after: string; className: string }) {
   return (
@@ -37,7 +38,7 @@ function Figure({ before, value, after, className }: { before: string; value: Re
   );
 }
 
-export function CityHero({ now, onHowItWorks, rotation }: Props) {
+export function CityHero({ now, rotation }: Props) {
   const { meta, highlights } = useParkDataContext();
   const { windows, index, amounts, counts } = rotation;
   const heads = useMemo(() => windows.map((w) => `${sentenceCase(windowLabel(w))},`), [windows]);
@@ -45,14 +46,15 @@ export function CityHero({ now, onHowItWorks, rotation }: Props) {
   const about = rate === null ? null : aboutText(rate);
   if (windows.length === 0) return null;
 
-  // Phones stack the figures, so each gets the full width; wider screens set them side by side.
+  // The figures sit side by side on every screen, sized so together they fill the tile's width.
+  // On a phone that keeps the headline short, so the search lands on the first screen (Warner's
+  // pick, 2026-12-05).
   const amountChars = Math.max(...amounts.map((a) => a.length));
   const countChars = Math.max(...counts.map((c) => c.length));
   const sizes = {
-    "--figure-stacked": `min(calc(100cqw / ${(Math.max(amountChars, countChars) * CHAR_EM).toFixed(2)}), 72px)`,
     "--figure-side": `min(calc((100cqw - 2rem) / ${((amountChars + countChars) * CHAR_EM).toFixed(2)}), 104px)`,
   } as CSSProperties;
-  const figure = "text-[length:var(--figure-stacked)] sm:text-[length:var(--figure-side)]";
+  const figure = "text-[length:var(--figure-side)]";
   const daily = highlights.daily;
 
   return (
@@ -73,12 +75,13 @@ export function CityHero({ now, onHowItWorks, rotation }: Props) {
             type="button"
             onClick={rotation.pick}
             aria-label={`Show tickets ${windowLabel(windows[(index + 1) % windows.length])}`}
-            className="rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
+            // 44 px tall, the tap rule on phones; the words keep their size.
+            className="inline-flex min-h-11 items-center rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
           >
             <MorphingText texts={heads} index={index} className="text-blue-deep" />
           </button>
         </span>
-        <span aria-hidden className="grid gap-x-8 gap-y-2 [container-type:inline-size] sm:grid-cols-[auto_auto] sm:justify-start" style={sizes}>
+        <span aria-hidden className="grid grid-cols-[auto_auto] justify-start gap-x-5 gap-y-2 [container-type:inline-size] sm:gap-x-8" style={sizes}>
           <Figure
             before="Chicago made"
             value={
@@ -98,15 +101,9 @@ export function CityHero({ now, onHowItWorks, rotation }: Props) {
         label="Fines written each day."
         caption={`Fines written each day, ${monthDay(daily[0].day)} to ${monthDay(daily.at(-1)!.day)}.`}
       />
-      {about && <p className="text-meta text-gray">Right now officers usually write {about} tickets an hour.</p>}
+      {/* Left off phones to keep the headline short; the hours tile carries when officers write. */}
+      {about && <p className="text-meta text-gray max-sm:hidden">Right now officers usually write {about} tickets an hour.</p>}
       <p className="flex flex-wrap items-center gap-x-4 text-ctl font-semibold">
-        <button
-          type="button"
-          onClick={onHowItWorks}
-          className="min-h-11 text-blue-deep focus-visible:outline-2 focus-visible:outline-blue"
-        >
-          How does this work?
-        </button>
         <Link href="/data#money" className="inline-flex min-h-11 items-center gap-1 text-blue-deep focus-visible:outline-2 focus-visible:outline-blue">
           See where the money comes from
           <ArrowRight size={14} weight="bold" aria-hidden />

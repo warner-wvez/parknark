@@ -8,7 +8,8 @@
  * Changes from the original: it also runs the frame loop and hands the draw function the size and
  * the time, so a chart only says what to draw. As in the original, the drawing holds still with
  * reduced motion and on phones (under 768 px), to save the battery; there it is drawn once, and
- * again whenever `redraw` is called, such as when a finger moves over it.
+ * again whenever `redraw` is called, such as when a finger moves over it. With `animate: false`
+ * it holds still everywhere (the opening screen's hours chart, Warner 2026-12-05: no flicker).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
@@ -18,7 +19,7 @@ type Draw = (ctx: CanvasRenderingContext2D, size: CanvasSize, time: number, stil
 // How far the time moves each frame, as in Amicro.
 const STEP = 0.03;
 
-export function useCanvasLoop(draw: Draw) {
+export function useCanvasLoop(draw: Draw, { animate = true }: { animate?: boolean } = {}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
   const paintRef = useRef(() => {});
@@ -30,7 +31,7 @@ export function useCanvasLoop(draw: Draw) {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(max-width: 767px)").matches;
+    const still = !animate || matchMedia("(prefers-reduced-motion: reduce)").matches || matchMedia("(max-width: 767px)").matches;
     let size: CanvasSize = { width: 0, height: 0 };
     let onScreen = true;
     let tabShown = document.visibilityState === "visible";
@@ -89,7 +90,7 @@ export function useCanvasLoop(draw: Draw) {
       view.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [animate]);
 
   const redraw = useCallback(() => paintRef.current(), []);
   return { canvasRef, redraw };

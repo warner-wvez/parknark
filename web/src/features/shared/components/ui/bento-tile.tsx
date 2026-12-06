@@ -7,8 +7,10 @@
  * background. The whole tile is one link (to the part of the app it describes) or one button,
  * laid over the tile; a chart that can be read point by point (`interactive`) sits above it, so
  * pointing at the chart reads it and the rest of the tile still opens.
+ * With `row`, a phone shows the tile as one row instead: the number, the sentence, an arrow
+ * (Warner's pick for the opening screen, 2026-12-05).
  */
-import { ArrowUpRight, type Icon } from "@phosphor-icons/react";
+import { ArrowUpRight, CaretRight, type Icon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
@@ -31,24 +33,41 @@ type Props = {
   /** Holds the glass's bending filter still while the tiles move. */
   still?: boolean;
   backdrop?: TileBackdrop;
+  /** On phones, one row in place of the tile: the number, the sentence, and a second line. */
+  row?: { big: string; sentence: string; detail?: string };
 } & ({ href: string; onClick?: never } | { onClick: () => void; href?: never });
 
-export function BentoTile({ icon: TileIcon, label, visual, title, detail, action, interactive = false, className, still, backdrop, ...target }: Props) {
+export function BentoTile({ icon: TileIcon, label, visual, title, detail, action, interactive = false, className, still, backdrop, row, ...target }: Props) {
   const ink = backdrop ? "text-white" : "text-ink";
   const muted = backdrop ? "text-white/85" : "text-gray";
-  const name = [`${label}: ${title}.`, detail, action].filter(Boolean).join(" ");
+  const name = [`${label}: ${title.replace(/\.$/, "")}.`, detail, action].filter(Boolean).join(" ");
   const cover = "absolute inset-0 z-[1] rounded-md focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white";
+  // One link over whichever layout shows: the row on a phone (when there is one), else the tile.
+  const link = target.href ? (
+    <Link href={target.href} aria-label={name} className={cover} />
+  ) : (
+    <button type="button" onClick={target.onClick} aria-label={name} className={cover} />
+  );
   return (
     <div className={cn("group relative h-full w-full overflow-hidden rounded-md", className)}>
       {backdrop && <TileBackground backdrop={backdrop} />}
       {backdrop && <BaseFade base={backdrop.base} />}
       <GlassEffect frost={backdrop ? "clear" : "text"} still={still} className="h-full flex-col rounded-md font-normal" innerClassName="flex h-full flex-col">
-        <div className={cn("relative flex h-full flex-col gap-2 p-4 text-left sm:p-5", ink)}>
-          {target.href ? (
-            <Link href={target.href} aria-label={name} className={cover} />
-          ) : (
-            <button type="button" onClick={target.onClick} aria-label={name} className={cover} />
-          )}
+        {row && (
+          <div className={cn("relative flex min-h-[72px] items-center gap-3.5 px-4 py-3 text-left sm:hidden", ink)}>
+            {link}
+            <span aria-hidden className="w-28 shrink-0 text-title leading-[1.05] font-bold tracking-tight text-balance">
+              {row.big}
+            </span>
+            <span aria-hidden className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-meta leading-snug font-bold text-pretty">{row.sentence}</span>
+              {row.detail && <span className={cn("text-meta", muted)}>{row.detail}</span>}
+            </span>
+            <CaretRight size={18} weight="bold" aria-hidden className={cn("shrink-0", muted)} />
+          </div>
+        )}
+        <div className={cn("relative flex h-full flex-col gap-2 p-4 text-left sm:p-5", ink, row && "max-sm:hidden")}>
+          {link}
           <p className={cn("flex items-center justify-between gap-2 text-meta font-semibold", muted)}>
             <span className="flex min-w-0 items-center gap-1.5">
               <TileIcon size={16} weight="bold" aria-hidden className="shrink-0" />

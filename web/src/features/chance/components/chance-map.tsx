@@ -6,7 +6,7 @@
  */
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
-import { X } from "@phosphor-icons/react";
+import { Info, X } from "@phosphor-icons/react";
 import { motion, useReducedMotion } from "framer-motion";
 import { TileBackground } from "@/features/shared/components/backgrounds/tile-background";
 import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
@@ -161,13 +161,29 @@ export function ChanceMap() {
           // z-1: above the map, below MapLibre's corner controls (z-2), so the map's credits stay in sight.
           "pointer-events-none absolute z-[1] outline-none",
           introOpen
-            ? // Fixed row heights: each tile sizes its focus to the tile, so a row must not shrink to fit.
-              "inset-0 m-auto grid h-fit max-h-full w-full max-w-[960px] grid-cols-1 grid-rows-[auto_minmax(420px,auto)_200px_200px_170px_180px_200px] gap-3 overflow-y-auto p-4 sm:grid-cols-3 sm:grid-rows-[auto_210px_190px_190px]"
+            ? // One box holds the whole grid (Warner, 2026-12-05), in the chance panel's white with its
+              // raised shadow; it clears to nothing while the tiles fade out, so the move to the
+              // corner is unchanged. On a computer, fixed row heights: each tile sizes its focus to
+              // the tile, so a row must not shrink to fit. Six columns, so the bottom row can hold two
+              // or three equal tiles. On a phone the rows fit their content: the headline, the search
+              // bar, then one row per finding.
+              cn(
+                "inset-2 m-auto grid h-fit max-h-[calc(100%-1rem)] w-auto max-w-[960px] grid-cols-1 gap-3 overflow-y-auto rounded-md p-3 transition-[background-color,box-shadow] duration-150 sm:inset-4 sm:max-h-[calc(100%-2rem)] sm:grid-cols-6 sm:grid-rows-[auto_44px_354px_190px] sm:p-4",
+                closing ? "bg-transparent shadow-none" : "bg-white shadow-raised",
+              )
             : "inset-x-2 top-2 bottom-[112px] flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
         )}
       >
         {introOpen && (
-          <div className={cn("pointer-events-auto col-span-full flex min-h-0 items-center justify-end transition-opacity", closing && "opacity-0")}>
+          <div className={cn("pointer-events-auto col-span-full flex min-h-0 items-center justify-end gap-2 transition-opacity", closing && "opacity-0")}>
+            <button
+              type="button"
+              aria-label="How does this work?"
+              onClick={() => setHowOpen(true)}
+              className="grid size-11 place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-blue"
+            >
+              <Info size={20} weight="bold" aria-hidden />
+            </button>
             <button
               type="button"
               aria-label="Close and see the map"
@@ -186,8 +202,11 @@ export function ChanceMap() {
         <motion.div
           ref={bannerRef}
           layout
-          transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}
-          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "sm:col-span-2 sm:col-start-1 sm:row-span-2 sm:row-start-2" : "sm:self-start")}
+          // First in the opening's sequence; the search bar and the findings follow it in.
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ layout: { duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }, default: { duration: 0.25 } }}
+          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "sm:col-span-4 sm:col-start-1 sm:row-span-2 sm:row-start-2" : "sm:self-start")}
         >
           {introOpen && !closing && (
             <TileBackground backdrop={{ kind: "bends", base: "#f2f9ff", colors: ["#0075de", "#9849e8", "#2a9d99"] }} />
@@ -204,7 +223,7 @@ export function ChanceMap() {
               className={cn(introOpen && "flex min-h-0 flex-1 flex-col")}
             >
               {introOpen ? (
-                <CityHero now={now} onHowItWorks={() => setHowOpen(true)} rotation={rotation} />
+                <CityHero now={now} rotation={rotation} />
               ) : (
                 <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} rotation={rotation} />
               )}

@@ -324,3 +324,29 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   land on the exact number in about 1 second, in place of the 2.5-second count. The daily chart is
   at least 96 px tall so its dots read on a phone; the search field still fits the first phone
   screen. Amicro is MIT licensed.
+- **Opening screen (Warner's picks, 2026-12-05):** from a page of live options over the real map,
+  the opening screen keeps the city headline first with the search right under it (on phones the
+  headline gets shorter: both figures side by side, the chart, then the search, so the search lands
+  on the first screen of every phone; today it starts 650 px down). Four findings get a tile, each
+  said as a sentence with its number, and a tap opens that finding: the most common ticket (1 in 4
+  is for an expired plate or temporary tag, opens "What people were ticketed for"), the busiest
+  block (0 W Randolph St, 1,284 tickets, opens the map on its chance), the top officer of the last
+  30 days (officer 731, $198,005, opens the officer leaderboard; waits on the officer build), and
+  when officers write tickets (the dither hours chart, opens the Data page). Tiles keep the five
+  colors. On phones the findings are a short list of rows under the search (72 px each), not a
+  swipe row. The green "Fines since Aug 8" tile goes: it repeated the headline's money. Next asked:
+  a slimmer, standard search bar in place of the tall field (options from shadcn's Input and Input
+  Group).
+  Later the same day (Warner): the whole grid sits in one white box, the chance panel's white
+  with its raised shadow; "How does this work?" moves to an "i" button next to the close button;
+  the parts come in one after another (the headline, the search bar, then each finding, 80 ms
+  apart, 250 ms each); and the hours chart holds still, with no dot turning on and off.
+- **Opening search bar (Warner's picks, 2026-12-05):** from a page of options drawn from shadcn's
+  Input and Input Group code, the tall search field becomes ParkNark's own search box, the one the
+  tile already opens: 44 px tall, white, 4 px corners, a thin line, a gray magnifier at the left,
+  14 px text on computers and 16 px on phones (one search look from the opening screen to the
+  map; 44 px meets the tap rule on every device). The bar stands alone, lifted off the map with a
+  shadow, with no tile around it: "Will you get a ticket?" goes, and the placeholder carries the
+  ask. On phones it sits right under the shorter headline and ends about 390 px down; on
+  computers it heads the right column, over the hours tile. Tapping it still opens the search
+  with the keyboard up.

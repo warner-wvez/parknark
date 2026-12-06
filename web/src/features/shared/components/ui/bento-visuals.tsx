@@ -60,7 +60,8 @@ export function BarsVisual({ values, peak, readings, label }: { values: number[]
   const pointer = useRef<Point | null>(null);
   const max = Math.max(...values, 1);
 
-  const { canvasRef, redraw } = useCanvasLoop((ctx, { width: w, height: h }, time, still) => {
+  // Drawn once and held still: no dot turns on and off over time. It redraws only to read an hour.
+  const { canvasRef, redraw } = useCanvasLoop((ctx, { width: w, height: h }) => {
     const colW = w / values.length;
     const barW = Math.min(colW * 0.55, 36);
     const cell = Math.max(3, Math.round(w / 160));
@@ -72,16 +73,15 @@ export function BarsVisual({ values, peak, readings, label }: { values: number[]
       const picked = i === shown;
       ctx.globalAlpha = picked ? 1 : 0.75;
       for (let x = Math.floor(x0); x < x0 + barW; x += cell) {
-        const wave = still ? 0 : Math.sin(x * 0.08 + time * 2) * 0.1;
         for (let y = h - cell; y > top - cell / 2; y -= cell) {
-          if (!picked && cellNoise(x, y) >= 0.4 + 0.6 * (1 - (y - top) / barH) + wave) continue;
+          if (!picked && cellNoise(x, y) >= 0.4 + 0.6 * (1 - (y - top) / barH)) continue;
           const size = Math.min(cell * 1.1, cell * ((picked ? 0.95 : 0.75) + glowAt(x, y, pointer.current, Math.max(40, h * 0.5)) * 0.25));
           ctx.fillRect(x + (cell - size) / 2, y + (cell - size) / 2, size, size);
         }
       }
     });
     ctx.globalAlpha = 1;
-  });
+  }, { animate: false });
 
   useEffect(() => redraw(), [shown, values, redraw]);
 
