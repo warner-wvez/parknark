@@ -93,8 +93,8 @@ export function ChanceCard({ spot, blockState, example, result, when, day, start
 
       {ready && (
         <div className="flex flex-col">
-          <ProofLine chance={result.chance} historyFirst={meta.history.first} />
-          <QuietHoursRow quiet={result.quiet} group={result.chance.group} stay={stay} />
+          <ProofLine chance={result.chance} historyFirst={meta.history.first} calendar={result.calendar} start={start} stay={stay} />
+          <QuietHoursRow quiet={result.quiet} group={result.chance.group} stay={stay} hours={result.hours} start={start} />
           {nearby && result.chance.estimate !== null && (
             <NearbyRow
               nearby={nearby}

@@ -372,3 +372,9 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   shift draws its route, pins numbered in time order as in Ora. No characters, only the number.
   A night shift that runs past midnight stays one shift (Ora split officer 731's 6 PM to 2 AM
   shifts across two dates). The opening screen's top officer tile opens this leaderboard.
+- **Charts built (2026-12-05):** the three Unovis picks are in the app. Two calls I made inside
+  them, for Warner to check: the Data page's small chart covers every day in the files, and its
+  picked days start as the page's range (7 days, 30 days, or all), so dragging changes that one
+  chart and its totals line, not the range on top; and when the user's time falls inside the quiet
+  stretch, the "Quiet" label moves to the foot of the stretch so "Your time" never covers it.
+  The brush handles keep Unovis's thin look and take taps across 44 px through a clear stroke.

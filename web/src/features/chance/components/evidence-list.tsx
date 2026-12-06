@@ -6,7 +6,9 @@
 import { Disclosure } from "@/features/shared/components/ui/disclosure";
 import { addressLabel, clockText, dayText, groupDayWord, groupWord, inHundred, monthDay, percentText, weekdayName } from "../lib/format";
 import type { Spot } from "../lib/search";
+import type { CalendarDay } from "../lib/chance";
 import type { AddressEvidence, Chance, Evidence } from "../types";
+import { CalendarSquares } from "./calendar-squares";
 
 type Props = {
   spot: Spot;
@@ -89,16 +91,39 @@ export function EvidenceList({ spot, block, address, chance, evidence, day, hist
 }
 
 /** The one count the percent is built on, kept in view; and "little history" when it applies. */
-export function ProofLine({ chance, historyFirst }: { chance: Chance; historyFirst: string }) {
+type ProofProps = { chance: Chance; historyFirst: string; calendar: CalendarDay[]; start: number; stay: number };
+
+export function ProofLine({ chance, historyFirst, calendar, start, stay }: ProofProps) {
   const since = monthDay(historyFirst);
   const days = groupWord(chance.group);
   if (chance.holiday && !chance.littleHistory) return null;
+  const holidays = calendar.filter((d) => d.state === "holiday").length;
   return (
     <div className="flex flex-col gap-1 pb-3 text-body text-pretty text-ink">
       {!chance.holiday && (
         <p>
           On this block, at your time: tickets on {chance.k} of {chance.n} {days}.
         </p>
+      )}
+      {/* The count, one square per day under it (Warner's pick, 2026-12-05). */}
+      {!chance.holiday && calendar.length > 0 && (
+        <div className="flex flex-col gap-1.5 pt-1">
+          <CalendarSquares
+            days={calendar}
+            label={`Each past ${groupDayWord(chance.group)} as a square: ${chance.k} with a ticket on this block at your time, ${chance.n - chance.k} without${holidays ? `, and ${holidays} city ${holidays === 1 ? "holiday" : "holidays"} left out` : ""}.`}
+          />
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-meta text-gray">
+            <span>
+              <i aria-hidden className="mr-1.5 inline-block size-2.5 rounded-[2px] bg-blue align-[-1px]" />
+              Ticket, {clockText(start)} to {clockText(start + stay)}
+            </span>
+            <span>
+              <i aria-hidden className="mr-1.5 inline-block size-2.5 rounded-[2px] bg-line align-[-1px]" />
+              No ticket
+            </span>
+            {holidays > 0 && <span>Gap: holiday</span>}
+          </p>
+        </div>
       )}
       {chance.littleHistory && (
         <p>

@@ -10,9 +10,9 @@ import { useState, useSyncExternalStore } from "react";
 import { ChoiceGroup } from "@/features/shared/components/ui/choice-group";
 import { countText, dayText, monthDay } from "@/features/shared/lib/format";
 import type { Meta, RangeKey, StatsFile } from "@/features/shared/types/published";
-import { DailyLine } from "@/features/shared/components/charts/daily-line";
 import { rangeDays, rangeLabel, totals, typeTotals, weekHours } from "../lib/range";
 import { BusiestBlocks } from "./busiest-blocks";
+import { DailyFines } from "./daily-fines";
 import { MoneyTiles } from "./money-tiles";
 import { TypeBars } from "./type-bars";
 import { WeekHeatmap } from "./week-heatmap";
@@ -80,7 +80,13 @@ export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
           <Heading id="money">How much was written</Heading>
           <MoneyTiles totals={sum} />
           <h3 className="text-row font-semibold text-ink">Fines written each day</h3>
-          <DailyLine points={days} label={`Fines written each day, ${inSentence}`} />
+          <DailyFines
+            all={stats.days}
+            first={days[0].day}
+            last={days[days.length - 1].day}
+            holidays={meta.holidays}
+            label={`Fines written each day, ${inSentence}`}
+          />
         </section>
 
         <section className="flex flex-col gap-4">

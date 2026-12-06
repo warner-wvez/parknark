@@ -6,10 +6,11 @@
 import { Disclosure } from "@/features/shared/components/ui/disclosure";
 import { clockText, groupWord, stayText } from "../lib/format";
 import type { DayGroup, QuietHours } from "../types";
+import { QuietHourBars } from "./quiet-hour-bars";
 
-type Props = { quiet: QuietHours; group: DayGroup; stay: number };
+type Props = { quiet: QuietHours; group: DayGroup; stay: number; hours: { counts: number[]; n: number }; start: number };
 
-export function QuietHoursRow({ quiet, group, stay }: Props) {
+export function QuietHoursRow({ quiet, group, stay, hours, start }: Props) {
   if (quiet.reason === "little history" || quiet.reason === "holiday") return null;
   const days = groupWord(group);
   const busiest =
@@ -19,6 +20,22 @@ export function QuietHoursRow({ quiet, group, stay }: Props) {
         {quiet.busiestK} of {quiet.busiestN} {days}.
       </p>
     ) : null;
+  // Every hour of the day against the quiet stretch (Warner's pick, 2026-12-05).
+  const bars = (
+    <QuietHourBars
+      counts={hours.counts}
+      n={hours.n}
+      quietStart={quiet.start}
+      quietEnd={quiet.end}
+      start={start}
+      days={days}
+      label={
+        `One bar for each hour of the day: how many of the ${hours.n} past ${days} had a ticket on this block in that hour.` +
+        (quiet.start !== null && quiet.end !== null ? ` The quiet stretch, ${clockText(quiet.start)} to ${clockText(quiet.end)}, is shaded.` : "") +
+        ` A line marks your start time, ${clockText(start)}.`
+      }
+    />
+  );
 
   if (quiet.start === null || quiet.end === null) {
     return (
@@ -27,6 +44,7 @@ export function QuietHoursRow({ quiet, group, stay }: Props) {
           Between 7:00 AM and 9:30 PM, no 2-hour run of start times went without a ticket here on past {days}.
         </p>
         {busiest}
+        {bars}
       </Disclosure>
     );
   }
@@ -38,6 +56,7 @@ export function QuietHoursRow({ quiet, group, stay }: Props) {
         {clockText(quiet.end)}. To fit {stayText(stay)} inside it, start by {clockText(quiet.end - stay)}.
       </p>
       {busiest}
+      {bars}
       <p className="text-meta text-gray">
         In a test on past weekdays, stretches like this got a ticket 7 to 10 times less often than the rest of the
         day.

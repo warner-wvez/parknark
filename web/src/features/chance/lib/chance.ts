@@ -179,6 +179,41 @@ export function chance(
   return { group, holiday: false, k, n, nearbyRate, nearbyBlocks: qualified.length, estimate, blockTickets, littleHistory };
 }
 
+export type CalendarDay = { day: string; state: "hit" | "miss" | "holiday" };
+
+/**
+ * Every past day behind the card's count, in date order (the calendar squares, Warner's pick
+ * 2026-12-05): a ticket on the block at the user's time, none, or a city holiday, left out of the
+ * count. Its hits are the card's k and its hits and misses together are its n.
+ */
+export function calendarDays(meta: Meta, block: BlockFile, iso: string, start: number, stay: number): CalendarDay[] {
+  const group = dayGroup(iso);
+  const situation = situationFor(meta, iso);
+  const rows = situation.rows(block.tickets);
+  const first = dayNumber(meta.history.first);
+  const counted = new Set(situation.windowDays(start, stay));
+  const holidays = new Set(meta.holidays.map((h) => dayNumber(h) - first));
+  const days: CalendarDay[] = [];
+  for (let d = 0; d <= situation.lastOffset; d++) {
+    const day = isoOf(first + d);
+    if (dayGroup(day) !== group) continue;
+    if (holidays.has(d)) days.push({ day, state: "holiday" });
+    else if (counted.has(d)) days.push({ day, state: situation.hit(rows, d, start, stay) ? "hit" : "miss" });
+  }
+  return days;
+}
+
+/**
+ * For each hour of the day, how many past days like this one had a ticket on the block in that
+ * hour, out of `n` days (the quiet hours bars, Warner's pick 2026-12-05).
+ */
+export function hourCounts(meta: Meta, block: BlockFile, iso: string): { counts: number[]; n: number } {
+  const situation = situationFor(meta, iso);
+  const rows = situation.rows(block.tickets);
+  const counts = Array.from({ length: 24 }, (_, h) => situation.daysWithTicket(rows, h * 60, 60));
+  return { counts, n: situation.days.length };
+}
+
 /**
  * These are quiet ticketing hours: the longest run of start times on the tested grid whose window
  * had no ticket on the block on any past day like this one. Matches parknark/chance.py.

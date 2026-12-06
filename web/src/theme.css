@@ -73,3 +73,45 @@
     --text-time: 24px;
   }
 }
+
+/* Unovis charts (Warner's picks, 2026-12-05) take their look from the tokens above. On body, so
+   these win over the defaults Unovis puts on :root. */
+body {
+  --vis-font-family: var(--font-sans);
+  --vis-axis-tick-label-color: var(--color-gray);
+  --vis-axis-tick-label-font-size: var(--text-meta);
+  --vis-axis-grid-color: var(--color-line);
+  --vis-axis-domain-color: var(--color-line);
+  --vis-axis-tick-color: var(--color-line);
+  --vis-tooltip-background-color: var(--color-white);
+  --vis-tooltip-border-color: var(--color-line);
+  --vis-tooltip-text-color: var(--color-ink);
+  --vis-tooltip-border-radius: var(--radius-md);
+  --vis-tooltip-padding: 8px 10px;
+  --vis-tooltip-box-shadow: var(--shadow-card);
+  --vis-plotband-color: var(--color-surface);
+  --vis-plotband-label-color: var(--color-blue-deep);
+  --vis-plotband-label-font-size: var(--text-meta);
+  --vis-plotline-color: var(--color-ink);
+  --vis-plotline-label-color: var(--color-ink);
+  --vis-plotline-label-font-size: var(--text-meta);
+  --vis-crosshair-line-stroke-color: var(--color-gray);
+  --vis-crosshair-circle-stroke-color: var(--color-white);
+  --vis-annotations-text-color: var(--color-gray);
+  --vis-annotations-connector-stroke-color: var(--color-gray);
+  --vis-annotations-subject-stroke-color: var(--color-gray);
+  --vis-annotations-subject-fill-color: var(--color-white);
+  --vis-heatmap-cell-fill-color: transparent;
+  --vis-heatmap-label-color: var(--color-gray);
+  --vis-heatmap-label-font-size: var(--text-meta);
+  --vis-timeline-label-color: var(--color-gray);
+  --vis-timeline-label-font-size: var(--text-meta);
+  --vis-timeline-line-hover-stroke-color: var(--color-blue-deep);
+}
+
+/* The Data page brush (Warner's pick, 2026-12-05): each handle keeps its thin look but takes taps
+   across 44 px, the tap rule, through a clear stroke around it. */
+.pn-brush .handle {
+  stroke: transparent;
+  stroke-width: 35px;
+}

@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { addressEvidence, chance, dayGroup, dayNumber, evidence, isoOf, nearbyBlocks, quietHours } from "./chance.ts";
+import { addressEvidence, calendarDays, chance, dayGroup, dayNumber, evidence, hourCounts, isoOf, nearbyBlocks, quietHours } from "./chance.ts";
 import { assembleBlock, cellsAround } from "./cells.ts";
 import type { BlockFile, CellFile, CitywideTable, Meta, StreetIndex } from "../types.ts";
 
@@ -93,6 +93,27 @@ for (const card of cards) {
 
 type Spot = { address: string; tickets: number; days: number; last_day: string | null; last_minute: number | null };
 const spots: Spot[] = read("address-checks.json");
+
+for (const card of cards.filter((c) => !c.holiday)) {
+  test(`the calendar squares add up to the count: ${card.block}, ${card.day}, start ${card.start}, stay ${card.stay}`, () => {
+    const days = calendarDays(meta, blocks.get(card.block)!, card.day, card.start, card.stay);
+    assert.equal(days.filter((d) => d.state === "hit").length, card.k);
+    assert.equal(days.filter((d) => d.state !== "holiday").length, card.n);
+    assert.ok(days.every((d) => dayGroup(d.day) === card.group));
+    assert.deepEqual(days.map((d) => d.day), days.map((d) => d.day).toSorted());
+  });
+}
+
+test("the hour bars never count more days than there are", () => {
+  for (const card of cards.filter((c) => !c.holiday)) {
+    const { counts, n } = hourCounts(meta, blocks.get(card.block)!, card.day);
+    assert.equal(counts.length, 24);
+    assert.ok(counts.every((k) => k >= 0 && k <= n));
+    if (card.quiet_start !== null && card.quiet_end !== null && card.stay === 60) {
+      for (let h = Math.ceil(card.quiet_start / 60); h + 1 <= Math.floor(card.quiet_end / 60); h++) assert.equal(counts[h], 0);
+    }
+  }
+});
 
 test("same exact-address evidence as Python", () => {
   const first = dayNumber(meta.history.first);
