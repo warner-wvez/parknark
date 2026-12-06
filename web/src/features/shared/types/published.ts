@@ -38,14 +38,23 @@ export type Meta = {
   city: CityTotals;
 };
 
-/** One day for the Data page: its tickets and fines, split by ticket type and by hour. */
+/**
+ * One day for the Data page: its tickets and fines, split by ticket type and by hour. `tickets`
+ * and `fines` cover the tickets with a readable officer, the only ones whose type, hour and place
+ * are known; `unread` holds the day's tickets with no readable officer, which count in every total.
+ */
 export type StatsDay = {
   day: string;
   tickets: number;
   fines: number;
   types: [type: number, tickets: number, fines: number][];
   hours: number[];
+  unread: [tickets: number, fines: number];
 };
+
+/** All of a day's tickets and fines, with or without a readable officer. */
+export const dayTickets = (d: StatsDay) => d.tickets + d.unread[0];
+export const dayFines = (d: StatsDay) => d.fines + d.unread[1];
 
 /** The Data page's ranges: the last 7 or 30 days in the files, or all of them. */
 export type RangeKey = "7" | "30" | "all";

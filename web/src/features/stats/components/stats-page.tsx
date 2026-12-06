@@ -9,7 +9,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { ChoiceGroup } from "@/features/shared/components/ui/choice-group";
 import { countText, dayText, monthDay } from "@/features/shared/lib/format";
-import type { Meta, RangeKey, StatsFile } from "@/features/shared/types/published";
+import { dayFines, dayTickets, type Meta, type RangeKey, type StatsFile } from "@/features/shared/types/published";
 import { rangeDays, rangeLabel, totals, typeTotals, weekHours } from "../lib/range";
 import { BusiestBlocks } from "./busiest-blocks";
 import { DailyFines } from "./daily-fines";
@@ -61,7 +61,7 @@ export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
         <header className="flex flex-col gap-2">
           <h1 className="text-time font-bold text-ink">Chicago&rsquo;s parking tickets</h1>
           <p className="text-body text-gray">
-            From all {countText(stats.days.reduce((n, d) => n + d.tickets, 0))} tickets written from{" "}
+            From all {countText(stats.days.reduce((n, d) => n + dayTickets(d), 0))} tickets written from{" "}
             {monthDay(meta.history.first)} to {dayText(meta.history.last)}. Fines are as written on the ticket, not
             money collected.
           </p>
@@ -81,7 +81,7 @@ export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
           <MoneyTiles totals={sum} />
           <h3 className="text-row font-semibold text-ink">Fines written each day</h3>
           <DailyFines
-            all={stats.days}
+            all={stats.days.map((d) => ({ day: d.day, fines: dayFines(d), tickets: dayTickets(d) }))}
             first={days[0].day}
             last={days[days.length - 1].day}
             holidays={meta.holidays}
@@ -91,7 +91,7 @@ export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
 
         <section className="flex flex-col gap-4">
           <Heading id="what-for">What people were ticketed for</Heading>
-          <TypeBars types={types} total={sum.tickets} />
+          <TypeBars types={types} total={sum.known} />
         </section>
 
         <section className="flex flex-col gap-4">
@@ -104,7 +104,7 @@ export function StatsPage({ meta, stats }: { meta: Meta; stats: StatsFile }) {
 
         <section className="flex flex-col gap-4">
           <Heading id="where">The busiest blocks</Heading>
-          <p className="text-meta text-gray">Most tickets, {inSentence}. Each opens its own chance on the map.</p>
+          <p className="text-meta text-gray">Most tickets, {inSentence}. Each opens its own chance on the&nbsp;map.</p>
           <BusiestBlocks blocks={stats.blocks[range] ?? []} />
         </section>
       </div>

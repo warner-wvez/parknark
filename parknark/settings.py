@@ -39,6 +39,7 @@ class Settings:
     quiet_last: int
     quiet_min_starts: int
     busiest_minutes: int
+    shift_gap_minutes: int
 
 
 def load_settings(path=ROOT / "settings.toml"):
@@ -73,4 +74,5 @@ def load_settings(path=ROOT / "settings.toml"):
         quiet_last=raw["quiet"]["last_start"],
         quiet_min_starts=raw["quiet"]["min_starts"],
         busiest_minutes=raw["quiet"]["busiest_minutes"],
+        shift_gap_minutes=raw["officers"]["shift_gap_minutes"],
     )

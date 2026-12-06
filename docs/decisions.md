@@ -420,3 +420,37 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   matches the map's search box (option A, over 36 px with a mouse). The folded search waits at the
   glass's left edge and opens to the right (over waiting beside the "i"): map apps put search at
   the top left, ParkNark's own map does too, and the magnifier stays under the finger.
+
+## 2026-12-05: officer data
+
+- **A shift ends at a gap over 4 hours (Warner's pick, 2026-12-05):** Ora's rule. Across 535,300
+  gaps between one officer's tickets since Aug 8, gaps of 8 to 10 hours almost never happen (5),
+  and 4 h gives 12,170 shifts with a median of 7 hours and none over 12. Walz's SF shifts agree:
+  the longest gap inside any of his 148 shifts is 3 h 28 min. A shift belongs to the day of its
+  first ticket and stays whole past midnight. ParkNark's shifts must match Ora's daily.json one
+  for one, or the run stops. `[officers] shift_gap_minutes` in settings.toml.
+- **Night tickets count on the day they were written, everywhere (Warner, 2026-12-05):** Ora files
+  every ticket of a shift under the day it started, so 8,802 tickets written after midnight sat one
+  day early, mostly Friday and Saturday nights moving into the weekend in the chance model. Each
+  ticket is now placed on its real day: rows before a past-midnight shift's first time, up to its
+  last time, are the next day. When the officer also had an early shift that same day (9 of 439
+  night shifts), the night shift's ticket count in daily.json fixes how many go to the next day,
+  and each goes with the route it continues (nearer last spot); the run report lists the 4 cases
+  whose fines still differ from Ora's, which keep Ora's counts and times. A range counts tickets by
+  the day they were written and shifts by the day they started, as Walz's leaderboard does.
+- **Tickets with no readable officer count (Warner, 2026-12-05):** in every total (the headline,
+  its line, the Data page's totals and daily line) and as their own row in the rankings: 6,383
+  tickets, $429,619 since Aug 8. They have no type, hour or place in Ora's files, so ticket types,
+  hours, blocks and the chance leave them out, and a ticket type's share is of the tickets whose
+  type is known. Their count and fines come from daily.json's totals minus its shifts.
+- **A day is fetched again until it has settled (2026-12-05):** Ora re-pulls the last 7 days each
+  night, so a copy taken inside that window can change. Nov 16 to 22 had been copied Nov 24 and
+  never fetched again while Ora changed Nov 18 to 22. A day is now fetched again until its copy
+  was downloaded at least 9 days after the day.
+- **Officer files (2026-12-05):** split like Walz's, so nothing loads before it is needed:
+  `park/officers.json` (13 KB, every officer's fines, tickets and shifts in each range, loaded
+  early), `park/officers/<n>.json` (one officer's totals, shifts and a map point per ticket,
+  loaded on tap; median 35 KB, largest 241 KB), and `park/officers/<n>/<day>-<HHMM>.json` (one
+  shift's tickets, loaded when the shift is opened; median 2 KB). Python's own sums go in
+  `officer-checks.json`, beside checks.json as address-checks.json is, and the web test ties
+  them out against meta.json, stats.json and every officer file.

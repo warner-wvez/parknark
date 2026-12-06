@@ -148,8 +148,11 @@ export function DailyFines({ all, first, last, holidays, label }: Props) {
     <div className="flex flex-col gap-2">
       {/* As on the picks page: the totals for the picked days over the line. */}
       <p className="text-body text-ink" aria-live="polite">
-        <b>{dollarsText(fines)}</b> in fines, <b>{countText(tickets)} tickets</b>, {monthDay(shown[0]?.day ?? first)} to{" "}
-        {monthDay(shown.at(-1)?.day ?? last)}
+        <b>{dollarsText(fines)}</b> in fines, <b>{countText(tickets)} tickets</b>,{" "}
+        {/* The days stay on one line, so a narrow screen never leaves "4" of "Dec 4" alone. */}
+        <span className="whitespace-nowrap">
+          {monthDay(shown[0]?.day ?? first)} to {monthDay(shown.at(-1)?.day ?? last)}
+        </span>
       </p>
       <div role="img" aria-label={`${label}. Holidays are labeled on the line.`}>
         <div ref={mainRef} aria-hidden className="relative w-full" style={{ minHeight: MAIN_H }} />

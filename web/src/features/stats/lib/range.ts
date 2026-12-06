@@ -1,6 +1,6 @@
 /** Adds up the Data page's numbers for one range of days. */
 import { monthDay, ticketName } from "@/features/shared/lib/format";
-import type { Meta, RangeKey, StatsDay, StatsFile } from "@/features/shared/types/published";
+import { dayFines, dayTickets, type Meta, type RangeKey, type StatsDay, type StatsFile } from "@/features/shared/types/published";
 
 export function rangeDays(stats: StatsFile, range: RangeKey): StatsDay[] {
   return range === "all" ? stats.days : stats.days.slice(-Number(range));
@@ -10,13 +10,15 @@ export function rangeLabel(range: RangeKey, meta: Meta): string {
   return range === "all" ? `Since ${monthDay(meta.history.first)}` : `Last ${range} days`;
 }
 
-export type Totals = { tickets: number; fines: number; days: number };
+/** `known`: the tickets with a readable officer, whose type and hour are known. */
+export type Totals = { tickets: number; fines: number; days: number; known: number };
 
 export function totals(days: StatsDay[]): Totals {
   return {
-    tickets: days.reduce((sum, d) => sum + d.tickets, 0),
-    fines: days.reduce((sum, d) => sum + d.fines, 0),
+    tickets: days.reduce((sum, d) => sum + dayTickets(d), 0),
+    fines: days.reduce((sum, d) => sum + dayFines(d), 0),
     days: days.length,
+    known: days.reduce((sum, d) => sum + d.tickets, 0),
   };
 }
 

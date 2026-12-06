@@ -54,26 +54,40 @@ def newest(raw_dir):
     return found
 
 
-def download(settings, raw_dir):
-    """Fetch the type list and every day from the history start to Ora's last day.
+def settled(entry, day, settings):
+    """A day's copy is final once it was downloaded after Ora stopped re-pulling that day: Ora
+    re-pulls the last `repull_days` days each night, so a copy taken two days past that window
+    (one for Ora's nightly run, one for time zones) no longer changes. A copy taken earlier is
+    fetched again: on 2026-12-05 Nov 18 to 22 had changed at Ora after ParkNark's Nov 24 copies."""
+    downloaded = datetime.fromisoformat(entry["downloaded"]).date()
+    return downloaded >= day + timedelta(days=settings.repull_days + 2)
 
-    Days older than Ora's re-pull window are fetched once. Returns the entries fetched this run.
+
+def download(settings, raw_dir):
+    """Fetch the type list, Ora's per-day officer totals and shifts (daily.json), and every day
+    from the day before the history start (its night shifts run past midnight into the first day)
+    to Ora's last day.
+
+    Days inside Ora's re-pull window are fetched every run, and an older day again until a copy
+    of it has settled. Returns the entries fetched this run.
     """
     raw_dir = Path(raw_dir)
     fetched = []
-    try:
-        officers = fetch(f"{settings.base_url}/officers.json")
-    except (urllib.error.URLError, OSError) as error:
-        raise RunStopped(f"cannot read the source's officers.json: {error}") from error
-    fetched.append(keep(raw_dir, "officers", officers))
-    last = date.fromisoformat(json.loads(officers)["last"])
+    for name in ("officers", "daily"):
+        try:
+            body = fetch(f"{settings.base_url}/{name}.json")
+        except (urllib.error.URLError, OSError) as error:
+            raise RunStopped(f"cannot read the source's {name}.json: {error}") from error
+        fetched.append(keep(raw_dir, name, body))
+        if name == "officers":
+            last = date.fromisoformat(json.loads(body)["last"])
 
     have = newest(raw_dir)
-    settled_before = last - timedelta(days=settings.repull_days - 1)
-    day = settings.history_start
+    window = last - timedelta(days=settings.repull_days - 1)
+    day = settings.history_start - timedelta(days=1)
     while day <= last:
         name = f"days/{day.isoformat()}"
-        if name not in have or day >= settled_before:
+        if name not in have or day >= window or not settled(have[name], day, settings):
             try:
                 body = fetch(f"{settings.base_url}/days/{day.isoformat()}.json")
             except (urllib.error.URLError, OSError) as error:

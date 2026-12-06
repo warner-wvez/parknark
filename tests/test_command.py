@@ -7,12 +7,14 @@ import hashlib
 import json
 import subprocess
 import sys
-from datetime import date, timedelta
+from collections import defaultdict
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TYPES = ["EXPIRED METER", "STREET CLEANING", "COMMERCIAL LOADING ZONE"]
 FIRST, LAST = date(2026, 8, 8), date(2026, 8, 21)
+BEFORE = FIRST - timedelta(days=1)  # Ora's day before the history: its night shifts run into FIRST
 
 
 def days(first=FIRST, last=LAST):
@@ -24,7 +26,8 @@ def days(first=FIRST, last=LAST):
 
 def day_rows(d):
     """Three tickets on the Ohio block every day (one with a glued direction), one on a block
-    100 m east, and one unreadable address on the first day only (under the 5% limit)."""
+    100 m east, and one unreadable address on the first day only (under the 5% limit). Officer 101's
+    two tickets are 4 h 26 min apart, so they are two shifts."""
     rows = [
         [101, "10:15", -87.6232, 41.8925, "204 E OHIO ST", 0, 70.0],
         [101, "14:41", -87.6232, 41.8925, "204 E OHIO ST", 2, 60.0],
@@ -36,13 +39,50 @@ def day_rows(d):
     return rows
 
 
-def make_source(folder, rows=day_rows, skip=(), last=LAST):
-    (folder / "days").mkdir(parents=True)
+def make_source(folder, rows=day_rows, skip=(), last=LAST, unread=None, shift_edit=None, total_edit=None):
+    """Write the source the way Ora does. `rows(d)` gives the tickets written on day d (officer,
+    time, lng, lat, address, type, fine). Each officer's tickets split into shifts with no gap over 4
+    hours; every ticket of a shift is filed under the day the shift started, as Ora's builder does,
+    so a night shift's after-midnight tickets sit in the day before. daily.json lists every shift and
+    each day's totals, with `unread[d] = (tickets, fines)` that have no readable officer."""
+    (folder / "days").mkdir(parents=True, exist_ok=True)
     officers = {"first": FIRST.isoformat(), "last": last.isoformat(), "violations": TYPES}
     (folder / "officers.json").write_text(json.dumps(officers))
-    for d in days(last=last):
+    by_officer = defaultdict(list)
+    for d in days(BEFORE, last + timedelta(days=1)):
+        for r in rows(d):
+            hh, mm = r[1].split(":")
+            by_officer[r[0]].append((datetime(d.year, d.month, d.day, int(hh), int(mm)), r))
+    filed, shifts = defaultdict(list), defaultdict(list)
+    for officer, written in by_officer.items():
+        written.sort(key=lambda x: x[0])
+        runs, run = [], []
+        for when, r in written:
+            if run and (when - run[-1][0]).total_seconds() / 60 > 240:
+                runs.append(run)
+                run = []
+            run.append((when, r))
+        runs.append(run)
+        for run in runs:
+            start = run[0][0].date()
+            if start > last:
+                continue
+            filed[start] += [r for _, r in run]
+            shifts[str(officer)].append([start.isoformat(), len(run), round(sum(r[6] for _, r in run), 2),
+                                         run[0][0].strftime("%H:%M"), run[-1][0].strftime("%H:%M"), None, None])
+    if shift_edit:
+        shift_edit(shifts)
+    unread = unread or {}
+    totals = {}
+    for d in days(BEFORE, last):
+        n, fines = unread.get(d, (0, 0.0))
+        rows_d = filed[d]
+        totals[d.isoformat()] = [len(rows_d) + n, round(sum(r[6] for r in rows_d) + fines, 2), n]
         if d not in skip:
-            (folder / "days" / f"{d.isoformat()}.json").write_text(json.dumps(rows(d)))
+            (folder / "days" / f"{d.isoformat()}.json").write_text(json.dumps(sorted(rows_d, key=lambda r: (r[0], r[1]))))
+    if total_edit:
+        total_edit(totals)
+    (folder / "daily.json").write_text(json.dumps({"shifts": shifts, "totals": totals}))
 
 
 def make_project(tmp_path, **source_options):
@@ -148,9 +188,9 @@ def test_raw_files_are_kept_as_downloaded_and_every_version_is_fingerprinted(tmp
     project, source = make_project(tmp_path)
     assert run_all(project).returncode == 0
 
-    # Ora re-pulls a recent day and the file changes.
+    # Ora re-pulls a recent day and the file changes: the 300 block and 212 EOHIO ST tickets go.
+    make_source(source, rows=lambda d: day_rows(d)[:2] if d == LAST else day_rows(d))
     changed = source / "days" / "2026-08-21.json"
-    changed.write_text(json.dumps(day_rows(LAST)[:2]))
     assert run_all(project).returncode == 0
 
     versions = sorted((project / "raw" / "days" / "2026-08-21").iterdir())
@@ -240,3 +280,139 @@ def test_stats_hold_every_day_by_ticket_type_and_the_busiest_blocks(tmp_path):
     assert "30" not in stats["blocks"]  # 14 days of history: no 30-day list
     meta = json.loads((project / "out" / "meta.json").read_text())
     assert meta["city"]["fines"] == 14 * 260.0 + 70.0
+
+
+def night_rows(d):
+    """day_rows plus three night shifts. Officer 105 works Mon Aug 10, 11 PM to 12:50 AM; officer
+    106 Fri Aug 7 (the day before the history) 11:50 PM to 12:10 AM; officer 107 the last day,
+    Aug 21, 11:40 PM to 12:05 AM on Aug 22, after the history."""
+    rows = day_rows(d)
+    extra = {
+        date(2026, 8, 10): [[105, "23:00", -87.6232, 41.8925, "204 E OHIO ST", 0, 70.0],
+                            [105, "23:30", -87.6232, 41.8925, "204 E OHIO ST", 0, 70.0]],
+        date(2026, 8, 11): [[105, "00:20", -87.6232, 41.8925, "204 E OHIO ST", 2, 60.0],
+                            [105, "00:50", -87.6232, 41.8925, "204 E OHIO ST", 2, 60.0]],
+        BEFORE: [[106, "23:50", -87.6232, 41.8925, "204 E OHIO ST", 0, 70.0]],
+        FIRST: [[106, "00:10", -87.6232, 41.8925, "204 E OHIO ST", 0, 70.0]],
+        LAST: [[107, "23:40", -87.6232, 41.8925, "204 E OHIO ST", 0, 70.0]],
+        LAST + timedelta(days=1): [[107, "00:05", -87.6232, 41.8925, "204 E OHIO ST", 0, 70.0]],
+    }
+    return rows + extra.get(d, []) if d <= LAST else extra.get(d, [])
+
+
+def test_night_tickets_count_on_the_day_they_were_written(tmp_path):
+    project, source = make_project(tmp_path, rows=night_rows)
+    # Ora files every ticket of officer 105's shift under Aug 10, where it started.
+    assert sorted(r[1] for r in json.loads((source / "days" / "2026-08-10.json").read_text()) if r[0] == 105) == ["00:20", "00:50", "23:00", "23:30"]
+    run = run_all(project)
+    assert run.returncode == 0, run.stderr
+    stats = {d["day"]: d for d in json.loads((project / "out" / "stats.json").read_text())["days"]}
+    assert stats["2026-08-10"]["hours"][23] == 2 and stats["2026-08-10"]["hours"][0] == 0
+    assert stats["2026-08-11"]["hours"][0] == 2
+    # Officer 106's 12:10 AM ticket is on the first day; the 11:50 PM one before it is not counted.
+    assert stats["2026-08-08"]["hours"][0] == 1
+    assert sum(d["tickets"] for d in stats.values()) == 14 * 4 + 1 + 4 + 1 + 1
+    # Officer 107's 12:05 AM ticket falls after the history: in the shift, not in any count by day.
+    city = json.loads((project / "out" / "meta.json").read_text())["city"]
+    assert city["tickets"] == 14 * 4 + 1 + 4 + 1 + 1
+    report = sorted((project / "reports").glob("*.md"))[-1].read_text()
+    assert "Night tickets moved to the day they were written (Ora files a shift under its start day): 4 from 3 day files" in report
+
+
+def test_shifts_run_past_midnight_and_publish_with_their_tickets(tmp_path):
+    project, _ = make_project(tmp_path, rows=night_rows)
+    assert run_all(project).returncode == 0
+    out = project / "out" / "park"
+    o105 = json.loads((out / "officers" / "105.json").read_text())
+    # One shift from 11 PM Aug 10 to 12:50 AM: 1490 minutes after Aug 10's midnight.
+    assert o105["shifts"] == [["2026-08-10", 1380, 1490, 4, 260.0]]
+    assert o105["ranges"] == ["7", "all"] and o105["totals"][1] == [260.0, 4, 1, 0]
+    shift = json.loads((out / "officers" / "105" / "2026-08-10-2300.json").read_text())
+    assert [row[0] for row in shift["tickets"]] == [1380, 1410, 1460, 1490]
+    assert shift["tickets"][0][1:4] == ["204 E OHIO ST", 0, 70.0]
+    # Officer 101 writes at 10:15 and 2:41 PM: 4 h 26 min apart, two shifts a day.
+    o101 = json.loads((out / "officers" / "101.json").read_text())
+    assert len(o101["shifts"]) == 28 and o101["totals"][1] == [1820.0, 28, 28, 0]
+    # Officer 107's last-day shift keeps its after-midnight ticket; the count by day does not.
+    o107 = json.loads((out / "officers" / "107.json").read_text())
+    assert o107["shifts"] == [["2026-08-21", 1420, 1445, 2, 140.0]] and o107["totals"][0][:2] == [70.0, 1]
+    # Officer 106's shift started the day before the history: not listed, its first-day ticket counted.
+    o106 = json.loads((out / "officers" / "106.json").read_text())
+    assert o106["shifts"] == [] and o106["totals"][1][:3] == [70.0, 1, 0]
+    assert all(len(p) == 3 for p in o101["points"]) and len(o101["points"]) == 28
+
+
+def test_unreadable_officers_count_in_the_totals_and_rankings(tmp_path):
+    unread = {date(2026, 8, 20): (3, 180.0), FIRST: (2, 100.0), BEFORE: (9, 900.0)}
+    project, _ = make_project(tmp_path, unread=unread)
+    run = run_all(project)
+    assert run.returncode == 0, run.stderr
+    city = json.loads((project / "out" / "meta.json").read_text())["city"]
+    assert city["tickets"] == 14 * 4 + 1 + 5
+    assert city["windows"][0]["tickets"] == 28 + 3 and city["windows"][0]["fines"] == 1820.0 + 180.0
+    stats = {d["day"]: d for d in json.loads((project / "out" / "stats.json").read_text())["days"]}
+    assert stats["2026-08-20"]["unread"] == [3, 180.0] and stats["2026-08-19"]["unread"] == [0, 0.0]
+    assert stats["2026-08-20"]["tickets"] == 4  # a day's own tickets keep their types and hours
+    board = json.loads((project / "out" / "park" / "officers.json").read_text())
+    assert board["order"] == ["7", "all"] and board["ranges"] == {"7": "2026-08-15", "all": "2026-08-08"}
+    assert board["unreadable"] == [[180.0, 3], [280.0, 5]]
+    assert [101, [910.0, 14, 14], [1820.0, 28, 28]] in board["officers"]
+    checks = json.loads((project / "out" / "officer-checks.json").read_text())
+    week = checks[0]
+    assert week["officer_tickets"] + week["unreadable_tickets"] == city["windows"][0]["tickets"]
+    assert week["officer_fines"] + week["unreadable_fines"] == city["windows"][0]["fines"]
+    assert week["top"] == [101, 910.0, 14, 14]
+
+
+def test_shifts_that_do_not_match_oras_stop_the_run(tmp_path):
+    def edit(shifts):
+        shifts["102"][3][1] += 1  # Ora says one more ticket on one shift
+    project, _ = make_project(tmp_path, shift_edit=edit)
+    run = run_all(project)
+    assert run.returncode != 0
+    assert "officer 102: shifts do not match Ora's daily.json" in run.stderr
+    assert not (project / "out").exists()
+
+
+def test_a_day_whose_totals_do_not_match_its_file_stops_the_run(tmp_path):
+    def edit(totals):
+        totals["2026-08-12"][0] += 1
+    project, _ = make_project(tmp_path, total_edit=edit)
+    run = run_all(project)
+    assert run.returncode != 0
+    assert "2026-08-12: daily.json counts 5 tickets with a readable officer, the day file holds 4" in run.stderr
+    assert not (project / "out").exists()
+
+
+def test_a_day_copied_before_it_settled_is_fetched_again():
+    from parknark.download import settled
+    from parknark.settings import load_settings
+    settings = load_settings(ROOT / "settings.toml")
+    day = date(2026, 11, 20)
+    copied = lambda d: {"downloaded": f"{d.isoformat()}T19:33:00+00:00"}
+    # Ora re-pulls the last 7 days each night: Nov 24's copy of Nov 20 can still change.
+    assert not settled(copied(date(2026, 11, 24)), day, settings)
+    assert not settled(copied(date(2026, 11, 28)), day, settings)
+    assert settled(copied(date(2026, 11, 29)), day, settings)
+
+
+def test_an_early_shift_and_a_night_shift_on_one_day_are_told_apart(tmp_path):
+    # Like officer 203 on Oct 31: an early shift 12:10 to 12:40 AM on Aug 12, then a night shift
+    # from 9 PM Aug 12 to 12:11 AM Aug 13. Ora files all five under Aug 12; 12:10 and 12:11 could
+    # each be either day, and the night shift's count and fines in daily.json decide.
+    def rows(d):
+        extra = {
+            date(2026, 8, 12): [[108, "00:10", -87.6232, 41.8925, "204 E OHIO ST", 0, 50.0],
+                                [108, "00:12", -87.6232, 41.8925, "204 E OHIO ST", 0, 50.0],
+                                [108, "00:40", -87.6232, 41.8925, "204 E OHIO ST", 0, 50.0],
+                                [108, "21:00", -87.6232, 41.8925, "204 E OHIO ST", 0, 70.0]],
+            date(2026, 8, 13): [[108, "00:11", -87.6232, 41.8925, "204 E OHIO ST", 2, 75.0]],
+        }
+        return day_rows(d) + extra.get(d, [])
+    project, _ = make_project(tmp_path, rows=rows)
+    run = run_all(project)
+    assert run.returncode == 0, run.stderr
+    o108 = json.loads((project / "out" / "park" / "officers" / "108.json").read_text())
+    assert o108["shifts"] == [["2026-08-12", 10, 40, 3, 150.0], ["2026-08-12", 1260, 1451, 2, 145.0]]
+    stats = {d["day"]: d for d in json.loads((project / "out" / "stats.json").read_text())["days"]}
+    assert stats["2026-08-13"]["hours"][0] == 1 and stats["2026-08-12"]["hours"][0] == 3

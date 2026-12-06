@@ -12,7 +12,7 @@ export function weekdayName(iso: string): string {
 
 export function dayText(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
-  return `${weekdayName(iso)}, ${MONTHS[m - 1]} ${d}`;
+  return `${weekdayName(iso)}, ${MONTHS[m - 1]}\u00a0${d}`;
 }
 
 /** "Sat, Nov 21": a day in a chart's reading, where space is short. */
@@ -20,10 +20,10 @@ export function shortDayText(iso: string): string {
   return `${weekdayName(iso).slice(0, 3)}, ${monthDay(iso)}`;
 }
 
-/** "Aug 8" */
+/** "Aug 8", with a no-break space, so a line never ends on "Aug" with the "8" on the next. */
 export function monthDay(iso: string): string {
   const [, m, d] = iso.split("-").map(Number);
-  return `${MONTHS[m - 1]} ${d}`;
+  return `${MONTHS[m - 1]}\u00a0${d}`;
 }
 
 export function clockText(minute: number): string {

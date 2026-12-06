@@ -10,7 +10,7 @@
     "start": "next start --hostname localhost",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/features/chance/lib/chance.test.ts"
+    "test": "node --test src/features/chance/lib/chance.test.ts src/features/officers/lib/officers.test.ts"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",

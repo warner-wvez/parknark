@@ -34,6 +34,7 @@ class Ticket:
     lat: float | None
     lng: float | None
     fine: float = 0.0  # dollars, as written on the ticket
+    officer: int | None = None  # Ora's made-up officer number, never a badge number
 
 
 @dataclass(frozen=True)

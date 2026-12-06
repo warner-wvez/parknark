@@ -1,7 +1,7 @@
 """The numbers the app reads, written to out/.
 
 meta.json   the history dates, the settings the app's math needs, and the ticket types
-blocks/     one file per published block: its tickets, its addresses, and its neighbors' tickets
+park/       the map's squares, the street index, the citywide tables, and the officer files
 checks.json cards worked out here, which the app's own math must reproduce exactly
 """
 
@@ -21,6 +21,7 @@ from parknark.chance import (
     nearby_blocks,
     quiet_hours,
 )
+from parknark.officers import officer_files
 from parknark.stops import RunStopped
 
 CHECK_STARTS = (8 * 60, 10 * 60, 13 * 60, 23 * 60 + 30)
@@ -30,8 +31,10 @@ CHECK_STAYS = (10, 60, 240)
 CITY_WINDOWS = (7, 30)
 
 
-def city(tickets, settings, first, last):
-    """The whole city: every ticket, readable address or not.
+def city(tickets, settings, first, last, unread):
+    """The whole city: every ticket from first to last, readable address or not, and with or without
+    a readable officer (`unread`: day -> (tickets, fines) with none; they have no time, so they
+    count in the totals and windows but not in `hourly`).
 
     `windows` holds the tickets and fines written over the last 7 and 30 days in the files, every
     day counted (holidays too); a window longer than the history is left out. Fines are what was
@@ -45,12 +48,13 @@ def city(tickets, settings, first, last):
         if start < first:
             continue
         inside = [t for t in tickets if start <= t.day <= last]
+        none = [unread[d] for d in unread if start <= d <= last]
         windows.append({
             "days": days,
             "first": start.isoformat(),
             "last": last.isoformat(),
-            "tickets": len(inside),
-            "fines": round(sum(t.fine for t in inside), 2),
+            "tickets": len(inside) + sum(n for n, _ in none),
+            "fines": round(sum(t.fine for t in inside) + sum(f for _, f in none), 2),
         })
 
     matching = defaultdict(int)
@@ -77,18 +81,22 @@ def city(tickets, settings, first, last):
         }
         for group, hours in counts.items()
     }
+    history = [t for t in tickets if first <= t.day <= last]
     return {
-        "tickets": len(tickets),
-        "fines": round(sum(t.fine for t in tickets), 2),
+        "tickets": len(history) + sum(n for n, _ in unread.values()),
+        "fines": round(sum(t.fine for t in history) + sum(f for _, f in unread.values()), 2),
         "windows": windows,
         "hourly": hourly,
     }
 
 
-def stats(history, tickets, types, top_blocks=10):
+def stats(history, tickets, types, unread, top_blocks=10):
     """For the Data page: every day's tickets and fines, split by ticket type and by hour (so the
     page can add up any of its date ranges), and the busiest blocks for each range, with their map
-    points. The ranges are the city line's (the last 7 and 30 days) plus all of the history."""
+    points. The ranges are the city line's (the last 7 and 30 days) plus all of the history.
+
+    A day's `tickets` and `fines` are the tickets with a readable officer (they have a type and a
+    time); `unread` is [tickets, fines] with no readable officer, which the page's totals add."""
     type_index = {name: i for i, name in enumerate(types)}
     by_day = defaultdict(lambda: defaultdict(lambda: [0, 0.0]))
     hours = defaultdict(lambda: [0] * 24)
@@ -109,6 +117,7 @@ def stats(history, tickets, types, top_blocks=10):
                 "fines": round(sum(c[1] for c in split.values()), 2),
                 "types": [[i, c[0], round(c[1], 2)] for i, c in sorted(split.items())],
                 "hours": hours[day],
+                "unread": list(unread.get(day, (0, 0.0))),
             }
         )
         day += timedelta(days=1)
@@ -303,15 +312,16 @@ def address_cards(history, block):
     return out
 
 
-def outputs(history, settings, types, tickets):
+def outputs(history, settings, types, tickets, unread, shifts):
     """Every file for out/, as name -> JSON-ready value."""
-    totals = city(tickets, settings, history.first_day, history.last_day)
+    totals = city(tickets, settings, history.first_day, history.last_day, unread)
     files = {"meta.json": meta(history, settings, types, totals)}
     if settings.example_block not in history.centers:
         raise RunStopped(f"example block {settings.example_block!r} has no tickets with a map point")
     files.update(park_files(history, settings, types))
     files.update(citywide_files(history))
-    files["stats.json"] = stats(history, tickets, types)
+    files["stats.json"] = stats(history, tickets, types, unread)
+    files.update(officer_files(tickets, shifts, unread, types, history.first_day, history.last_day))
     checks, spots = [], []
     for block in settings.parity_blocks:
         if block not in history.centers:

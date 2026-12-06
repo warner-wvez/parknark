@@ -6,7 +6,7 @@
 import { cacheLife } from "next/cache";
 import { readOut, readOutIfAny } from "@/lib/out";
 import { assembleBlock, cellsAround } from "../lib/cells";
-import type { StatsFile } from "@/features/shared/types/published";
+import { dayFines, dayTickets, type StatsFile } from "@/features/shared/types/published";
 import type { BlockFile, CellFile, Meta, StreetIndex } from "../types";
 
 const readCell = (name: string) => readOutIfAny<CellFile>(`park/cells/${name}.json`);
@@ -50,9 +50,9 @@ export async function loadHighlights(meta: Meta): Promise<Highlights> {
   const [type, tickets] = [...byType.entries()].sort((a, b) => b[1] - a[1])[0];
   const [block, blockTickets, , lat, lng] = stats.blocks.all![0];
   return {
-    mostCommon: { type: meta.types[type], tickets, share: tickets / meta.city.tickets },
+    mostCommon: { type: meta.types[type], tickets, share: tickets / stats.days.reduce((n, d) => n + d.tickets, 0) },
     busiest: { block, tickets: blockTickets, center: [lat, lng] },
-    daily: stats.days.slice(-30).map((d) => ({ day: d.day, fines: d.fines, tickets: d.tickets })),
+    daily: stats.days.slice(-30).map((d) => ({ day: d.day, fines: dayFines(d), tickets: dayTickets(d) })),
     examples: (stats.blocks["30"] ?? []).slice(0, 5).map(([b, t, fines, la, ln]) => ({ block: b, tickets: t, fines, center: [la, ln] })),
   };
 }

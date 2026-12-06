@@ -44,6 +44,12 @@ min_block_tickets = 10
 # A run stops and publishes nothing when more than this share of tickets has no readable address.
 max_unreadable_share = 0.05
 
+[officers]
+# A gap longer than this between one officer's tickets starts a new shift; a shift belongs to the day
+# of its first ticket (Warner's pick, 2026-12-05: Ora's rule; Walz's longest gap inside a shift is
+# 3 h 28 min). Night shifts past midnight stay one shift.
+shift_gap_minutes = 240
+
 [cleaning]
 # An exact map point shared by tickets on this many different streets is not a curbside spot (one
 # holds 339 tickets from 25 streets across the city), so those tickets are kept without a point.
