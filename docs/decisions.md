@@ -454,3 +454,35 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   shift's tickets, loaded when the shift is opened; median 2 KB). Python's own sums go in
   `officer-checks.json`, beside checks.json as address-checks.json is, and the web test ties
   them out against meta.json, stats.json and every officer file.
+
+## 2026-12-06: officer leaderboard, button states, failures
+
+- **Officer leaderboard (Warner's picks, 2026-12-05 and 12-06):** UI Stacks' Leaderboard (MIT) on
+  the Data page, under the busiest blocks, with Ora's officer row: a blue circle with the officer's
+  made-up number, the officer and their shift count, fines over tickets on the right. It follows
+  the page's range, ranks by fines with one switch to rank by tickets, shows ten and opens the rest
+  in place. From the 12-06 picks page: gold, silver and bronze medals from theme colors (each
+  passes 4.5:1 for its rank number); the tickets with no readable officer sit in their place by the
+  same ranking as one unranked row, "Unknown officer" (as Second City does), and a tap on it opens
+  a one-line note under it; an arrow with the places moved since the same length of time just
+  before (none for "Since Aug 8", which has nothing before it); the list runs across the page on a
+  computer. The rank column is a CSS subgrid, so each rank stays on its row's line when the note
+  opens. "How does this work?" says where those tickets go.
+- **Range and rank buttons are 44 px on any touch screen (Warner's pick, 2026-12-06):** iPads too,
+  as the round buttons are; 36 px with a mouse. This closes step 1's iPad sweep failures.
+- **Button states (Warner's picks, 2026-12-06):** on a computer a hovered control takes a faint
+  gray tint (ink at 4%, the search bar's own hover); a pressed control shrinks to 97%, unless the
+  visitor asked for reduced motion; the search bar's keyboard focus is the app's blue ring. Three
+  utilities in globals.css carry it: `pn-tap` (controls with a box of their own), `pn-tap-band`
+  (rows with no side padding: the tint reaches 6 px past each side) and `pn-tap-text` (text links:
+  a 28 px band behind the words). The dock and the search bar keep their own. Buttons show the
+  hand cursor again (Tailwind 4 had set the arrow).
+- **Every screen has a fallback (audit, 2026-12-06):** a browser without WebGL gets a note in
+  place of the map, not a crash; a block's tickets, the city's numbers and the chart code each show
+  "did not load" with Try again, and a failed download is dropped from the cache so Try again
+  fetches it again; each chart, list, the map and the spot card sit in their own error boundary,
+  so one broken part leaves the rest of the page working. Report:
+  `reports/impeccable/AUDIT-1206-states-and-fallbacks.md`.
+- **Unused code deleted (Warner, 2026-12-06):** the three React Bits shader backgrounds, SakaniUI's
+  liquid glass and glass-filter (about 2,600 lines) had no caller after the glass and bento picks,
+  and three.js went with them.
