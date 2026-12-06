@@ -324,6 +324,17 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   land on the exact number in about 1 second, in place of the 2.5-second count. The daily chart is
   at least 96 px tall so its dots read on a phone; the search field still fits the first phone
   screen. Amicro is MIT licensed.
+- **Four Unovis charts (Warner's picks, 2026-12-05):** from a page of live options on real tickets,
+  each tied to a takeaway in Tableau's "10 Best Practices for Building Effective Dashboards":
+  the chance card shows every past weekday as a square under its count (blue for a ticket at the
+  user's time, gray for none, a gap for a holiday); the quiet hours row shows one bar per hour with
+  the quiet stretch shaded and a line at the user's time; the Data page gets a daily fines line
+  under "How much was written", with each city holiday labeled on the chart and a small chart
+  below to drag across to pick days (its handles must meet the 44 px tap rule on phones); the
+  officer card opens with a timeline of the officer's shifts, and tapping a bar opens that shift.
+  Left out, with the PDF's reason: donuts and round bars (gauge-like), chord, flow, network,
+  treemap, box plots and two-axis charts (hard to read at a glance). Unovis is Apache 2.0; the six
+  parts used add about 85 KB gzipped, to be measured in the load test.
 - **Opening screen (Warner's picks, 2026-12-05):** from a page of live options over the real map,
   the opening screen keeps the city headline first with the search right under it (on phones the
   headline gets shorter: both figures side by side, the chart, then the search, so the search lands
@@ -350,3 +361,14 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   ask. On phones it sits right under the shorter headline and ends about 390 px down; on
   computers it heads the right column, over the hours tile. Tapping it still opens the search
   with the keyboard up.
+- **Officers (Warner's picks, 2026-12-05):** from a page of live options on real tickets (officer
+  731 and the top 25 of each range), the Data page gets an officer leaderboard under the busiest
+  blocks, following the page's time range. Each row reads like Ora's officer list: a plain blue
+  circle with the officer's made-up number, the officer and their shift count, and fines over
+  tickets stacked on the right. It ranks by fines, with one switch to rank by tickets (in the last
+  30 days officer 581 is 2nd by fines and 7th by tickets). Ten rows show, then "Show all" opens the
+  rest in place. Tapping an officer opens their totals for the range, with every ticket as a dot
+  on the map, then their shifts, with the shift timeline from the Unovis picks on top; tapping a
+  shift draws its route, pins numbered in time order as in Ora. No characters, only the number.
+  A night shift that runs past midnight stays one shift (Ora split officer 731's 6 PM to 2 AM
+  shifts across two dates). The opening screen's top officer tile opens this leaderboard.
