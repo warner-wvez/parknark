@@ -4,9 +4,10 @@
  * The home screen: the Illinois map with the search and card panel over it. Holds the card's
  * state, works out the numbers once, and hands each part only what it shows.
  */
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useChicagoNow } from "@/features/shared/hooks/use-chicago-now";
 import { Info, X } from "@phosphor-icons/react";
+import { liquidGlassClass, useLiquidGlass } from "@/vendor/sakani/LiquidGlass";
 import { motion, useReducedMotion } from "framer-motion";
 import { TileBackground } from "@/features/shared/components/backgrounds/tile-background";
 import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
@@ -71,6 +72,9 @@ export function ChanceMap() {
   // Closing runs in two steps: the tiles fade out in place, then the city line moves into the
   // corner. Fading them while the grid turns into the banner would throw them around mid-fade.
   const [closing, setClosing] = useState(false);
+  // SakaniUI's liquid glass under the opening grid, on while the grid shows.
+  const glassOn = introOpen && !closing;
+  const glass = useLiquidGlass(introRef, { enabled: glassOn });
   const close = () => {
     if (closing || closedByUser) return;
     const fade = reduceMotion ? 0 : FADE_MS;
@@ -157,40 +161,54 @@ export function ChanceMap() {
         aria-modal={introOpen ? true : undefined}
         aria-label={introOpen ? "ParkNark" : undefined}
         tabIndex={introOpen ? -1 : undefined}
+        data-surface={glassOn ? glass.props["data-surface"] : undefined}
+        data-refraction={glassOn ? glass.props["data-refraction"] : undefined}
+        onPointerMove={glassOn ? glass.props.onPointerMove : undefined}
+        // The panel tint: Sakani's token for a glass panel that holds solid cards (76% white).
+        style={glassOn ? ({ ...glass.props.style, "--liquid-fill": "var(--liquid-panel-tint)" } as CSSProperties) : undefined}
         className={cn(
           // z-1: above the map, below MapLibre's corner controls (z-2), so the map's credits stay in sight.
           "pointer-events-none absolute z-[1] outline-none",
           introOpen
-            ? // One box holds the whole grid (Warner, 2026-12-05), in the chance panel's white with its
-              // raised shadow; it clears to nothing while the tiles fade out, so the move to the
+            ? // One box holds the whole grid (Warner, 2026-12-05), in SakaniUI's liquid glass with its
+              // tint for a panel that holds solid cards (his pick the same day); it clears to nothing while the tiles fade out, so the move to the
               // corner is unchanged. On a computer, fixed row heights: each tile sizes its focus to
               // the tile, so a row must not shrink to fit. Six columns, so the bottom row can hold two
               // or three equal tiles. On a phone the rows fit their content: the headline, the search
               // bar, then one row per finding.
               cn(
-                "inset-2 m-auto grid h-fit max-h-[calc(100%-1rem)] w-auto max-w-[960px] grid-cols-1 gap-3 overflow-y-auto rounded-md p-3 transition-[background-color,box-shadow] duration-150 sm:inset-4 sm:max-h-[calc(100%-2rem)] sm:grid-cols-6 sm:grid-rows-[auto_44px_354px_190px] sm:p-4",
-                closing ? "bg-transparent shadow-none" : "bg-white shadow-raised",
+                "inset-2 m-auto grid h-fit max-h-[calc(100%-1rem)] w-auto max-w-[960px] grid-cols-1 gap-3 overflow-y-auto rounded-md p-3 transition-[background-color,box-shadow] duration-150 sm:inset-4 sm:max-h-[calc(100%-2rem)] sm:grid-cols-6 sm:grid-rows-[auto_44px_354px_190px] sm:p-4 sm:pt-3",
+                closing ? "bg-transparent shadow-none" : liquidGlassClass("regular"),
               )
             : "inset-x-2 top-2 bottom-[112px] flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
         )}
       >
+        {glassOn && glass.filter}
         {introOpen && (
-          <div className={cn("pointer-events-auto col-span-full flex min-h-0 items-center justify-end gap-2 transition-opacity", closing && "opacity-0")}>
+          // Small round buttons (half the old 44 px circle, Warner 2026-12-05), in a row only as tall
+          // as the circles so the glass above the grid stays thin (his ask the same day). Each tap
+          // is still 44 px: it spills 11 px into the padding and the gap, and the 22 px between
+          // the circles keeps the two taps from overlapping.
+          <div className={cn("pointer-events-auto col-span-full flex h-[22px] min-h-0 items-center justify-end gap-[22px] transition-opacity", closing && "opacity-0")}>
             <button
               type="button"
               aria-label="How does this work?"
               onClick={() => setHowOpen(true)}
-              className="grid size-11 place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-blue"
+              className="-m-[11px] grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue"
             >
-              <Info size={20} weight="bold" aria-hidden />
+              <span className="grid size-[22px] place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm">
+                <Info size={10} weight="bold" aria-hidden />
+              </span>
             </button>
             <button
               type="button"
               aria-label="Close and see the map"
               onClick={close}
-              className="grid size-11 place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-blue"
+              className="-m-[11px] grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-blue"
             >
-              <X size={18} weight="bold" aria-hidden />
+              <span className="grid size-[22px] place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm">
+                <X size={9} weight="bold" aria-hidden />
+              </span>
             </button>
           </div>
         )}

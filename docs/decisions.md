@@ -378,3 +378,11 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   chart and its totals line, not the range on top; and when the user's time falls inside the quiet
   stretch, the "Quiet" label moves to the foot of the stretch so "Your time" never covers it.
   The brush handles keep Unovis's thin look and take taps across 44 px through a clear stroke.
+- **Opening box on liquid glass (Warner, 2026-12-05):** the box under the opening grid is SakaniUI's
+  liquid glass (his pick, https://www.sakaniui.com/docs/glass), vendored as published (MIT) in
+  web/src/vendor/sakani with Sakani's own light tokens, and the tint Sakani names for a glass panel
+  that holds solid cards (76% white). It refracts the map in Chromium and falls back to Sakani's
+  frosted blur in Safari and Firefox. The "i" and close buttons are half their old size (a 22 px
+  circle, a 10 px icon), each still a 44 px tap, in a row only as tall as the circles, so the glass
+  above the grid is 46 px instead of 72 (his ask: the top border was too big). With the GPU on, the
+  live glass costs about 15% of the frame rate on a laptop (49 fps against 58 without the filter).

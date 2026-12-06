@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The map worker copied in from maplibre-gl before dev and build.
     "public/maplibre/**",
+    // Third-party code kept as published (SakaniUI liquid glass, MIT).
+    "src/vendor/**",
   ]),
 ]);
 

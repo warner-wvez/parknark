@@ -115,3 +115,41 @@ body {
   stroke: transparent;
   stroke-width: 35px;
 }
+
+/* Liquid glass for the opening screen's box (Warner's pick, 2026-12-05,
+   https://www.sakaniui.com/docs/glass): SakaniUI's light tokens, unchanged (src/styles/tokens.css,
+   MIT), read by the vendored LiquidGlass in src/vendor/sakani. */
+:root {
+  --liquid-tint-regular: rgba(255, 255, 255, 0.66);
+  --liquid-tint-clear: rgba(255, 255, 255, 0.28);
+  --liquid-tint-subtle: rgba(16, 15, 12, 0.05);
+  /* A panel of glass that holds solid cards: the box under the opening grid. */
+  --liquid-panel-tint: rgba(255, 255, 255, 0.76);
+  --liquid-refraction-regular: 0.55;
+  --liquid-refraction-clear: 0.8;
+  --liquid-depth-regular: 16;
+  --liquid-depth-clear: 20;
+  --liquid-dispersion-regular: 0.3;
+  --liquid-dispersion-clear: 0.4;
+  --liquid-frost-regular: 4;
+  --liquid-frost-clear: 1;
+  --liquid-light-intensity-regular: 0.7;
+  --liquid-light-intensity-clear: 0.8;
+  --liquid-light-angle: -45;
+  --liquid-fallback-blur: blur(14px) saturate(180%);
+  --liquid-lx: sin(calc(var(--liquid-light-angle) * 1deg));
+  --liquid-ly: calc(-1 * cos(calc(var(--liquid-light-angle) * 1deg)));
+  --liquid-rim: rgba(255, 255, 255, 0.5);
+  --liquid-rim-soft: rgba(255, 255, 255, 0.47);
+  --liquid-rim-far-soft: rgba(255, 255, 255, 0.27);
+  --liquid-rim-far: rgba(255, 255, 255, 0.25);
+  --liquid-edge-shade:
+    inset calc(var(--liquid-lx) * -4px) calc(var(--liquid-ly) * -4px) 8px 1px rgba(0, 0, 0, 0.1),
+    inset calc(var(--liquid-lx) * 4px) calc(var(--liquid-ly) * 4px) 8px 1px rgba(255, 255, 255, 0.07);
+  --liquid-shadow-regular: 0 6px 12px -6px rgba(16, 15, 12, 0.16), 0 2px 4px rgba(16, 15, 12, 0.08);
+  --liquid-shadow-clear: 0 3px 8px -4px rgba(16, 15, 12, 0.16), 0 1px 3px rgba(16, 15, 12, 0.08);
+  --liquid-glare: rgba(255, 255, 255, 0.35);
+  /* Sakani's names for two values its glass reads. */
+  --transition-base: 220ms cubic-bezier(0.65, 0, 0.35, 1);
+  --color-bg-surface: var(--color-white);
+}
