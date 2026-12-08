@@ -1,6 +1,6 @@
 /** Words and numbers as the app shows them: plain enough for a 5th grader. Used by every feature. */
-import { PLAIN_TICKET_NAMES } from "./ticket-names";
-import type { DayGroup } from "../types/published";
+import { PLAIN_TICKET_NAMES } from "./ticket-names.ts";
+import type { DayGroup } from "../types/published.ts";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -91,6 +91,14 @@ export function dollarsText(amount: number): string {
 
 export function countText(count: number): string {
   return count.toLocaleString("en-US");
+}
+
+/** A place in a ranking: "1st", "2nd", "3rd", "11th", "22nd", "193rd". */
+export function ordinal(place: number): string {
+  const lastTwo = place % 100;
+  const last = place % 10;
+  const end = lastTwo >= 11 && lastTwo <= 13 ? "th" : last === 1 ? "st" : last === 2 ? "nd" : last === 3 ? "rd" : "th";
+  return `${countText(place)}${end}`;
 }
 
 /** A count with its noun, right for 1 and for many: "1 ticket", "188 tickets". */

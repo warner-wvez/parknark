@@ -8,7 +8,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { OfficersFile } from "../types.ts";
-import { boardRows, withUnreadInPlace } from "./board.ts";
+import { ordinal } from "../../shared/lib/format.ts";
+import { boardRows, officerRank, withUnreadInPlace } from "./board.ts";
 
 // Three officers in the last 7 days; the week before, 103 led and 101 was third; 104 is new.
 const file: OfficersFile = {
@@ -62,4 +63,20 @@ test("the arrow counts places moved among officers; a new officer has none", () 
   assert.deepEqual(delta, { 101: 2, 104: undefined, 103: -2 });
   // "Since Aug 8" has no stretch before it: no arrows.
   assert.ok(boardRows(file, "all", "fines").officers.every((r) => r.delta === undefined));
+});
+
+test("the card's rank is the officer's place on the same board, out of the officers ranked", () => {
+  assert.deepEqual(officerRank(file, 104, "7", "fines"), { rank: 2, of: 3 });
+  assert.deepEqual(officerRank(file, 104, "7", "tickets"), { rank: 3, of: 3 });
+  // The unknown-officer row sits above 103 by fines but has no rank, so 103 is still 3rd.
+  assert.deepEqual(officerRank(file, 103, "7", "fines"), { rank: 3, of: 3 });
+  // No ticket in the range: not on the board, no rank.
+  assert.equal(officerRank(file, 105, "7", "fines"), null);
+  assert.deepEqual(officerRank(file, 105, "all", "fines"), { rank: 4, of: 4 });
+});
+
+test("places read as 1st, 2nd, 3rd, and the teens as th", () => {
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111, 112, 193, 1001].map(ordinal), [
+    "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd", "101st", "111th", "112th", "193rd", "1,001st",
+  ]);
 });

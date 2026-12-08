@@ -42,12 +42,13 @@ function Figures({ row }: { row: BoardRow }) {
   );
 }
 
-function OfficerRow({ row, range }: { row: BoardRow; range: RangeKey }) {
+function OfficerRow({ row, range, by }: { row: BoardRow; range: RangeKey; by: RankBy }) {
   return (
     // A plain link, not Next's Link: the map page reads its address as the document loads, and an
     // in-app move renders it before the address changes, so it would open with no officer.
     <a
-      href={`/?officer=${row.officer}&range=${range}`}
+      // The card's rank line follows the switch, so "by tickets" goes with it.
+      href={`/?officer=${row.officer}&range=${range}${by === "tickets" ? "&by=tickets" : ""}`}
       className="pn-tap-band flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-sm focus-visible:outline-2 focus-visible:outline-blue"
     >
       <span
@@ -120,7 +121,7 @@ export function OfficerBoard({ file, range }: Props) {
         // "Since Aug 8" has no stretch of time before it to compare with.
         deltas={range !== "all"}
         renderRow={(row) =>
-          row.officer === null ? <UnreadRow row={row} open={noteOpen} noteId={noteId} onToggle={toggleNote} /> : <OfficerRow row={row} range={range} />
+          row.officer === null ? <UnreadRow row={row} open={noteOpen} noteId={noteId} onToggle={toggleNote} /> : <OfficerRow row={row} range={range} by={by} />
         }
         renderBelow={(row) =>
           row.officer === null && (

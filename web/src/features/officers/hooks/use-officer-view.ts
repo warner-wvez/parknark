@@ -2,16 +2,18 @@
 
 /**
  * The officer open on the map page, kept in the address bar so the leaderboard can link to it and
- * a view can be sent: `?officer=731&range=30`, plus `&shift=2026-12-04-1701` when a shift is open.
+ * a view can be sent: `?officer=731&range=30`, plus `&shift=2026-12-04-1701` when a shift is open,
+ * and `&by=tickets` when the leaderboard was ranked by tickets (the card's rank line follows it).
  * Loads the officer's file (and the open shift's), and works out what the map draws.
  */
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { RangeKey } from "@/features/shared/types/published";
+import type { RankBy } from "../lib/board";
 import { pointsFrom, rangeFirst, shiftId } from "../lib/officer-view";
 import type { ShiftRow } from "../types";
 import { useOfficer, useShift } from "./use-officer";
 
-export type OfficerView = { officer: number; range: RangeKey; shift: string | null };
+export type OfficerView = { officer: number; range: RangeKey; shift: string | null; by: RankBy };
 
 /** Every ticket in the range as a dot, or one shift's route: numbered pins in time order. */
 export type OfficerMapData =
@@ -19,7 +21,7 @@ export type OfficerMapData =
   | { kind: "route"; pins: { n: number; lng: number; lat: number }[] };
 
 const RANGES: RangeKey[] = ["7", "30", "all"];
-const KEYS = ["officer", "range", "shift"];
+const KEYS = ["officer", "range", "shift", "by"];
 // Sent after this hook changes the address, so every reader of it reads again.
 const CHANGED = "parknark:officer-view";
 
@@ -39,7 +41,9 @@ export function viewFrom(search: string): OfficerView | null {
   if (!Number.isInteger(officer) || officer <= 0) return null;
   const range = RANGES.find((r) => r === params.get("range")) ?? "30";
   const shift = params.get("shift");
-  return { officer, range, shift: shift && /^\d{4}-\d{2}-\d{2}-\d{4}$/.test(shift) ? shift : null };
+  // Fines is the leaderboard's own order, so only "tickets" is written down.
+  const by: RankBy = params.get("by") === "tickets" ? "tickets" : "fines";
+  return { officer, range, shift: shift && /^\d{4}-\d{2}-\d{2}-\d{4}$/.test(shift) ? shift : null, by };
 }
 
 /**
@@ -53,6 +57,7 @@ function go(view: OfficerView | null, entry: "new" | "same") {
     params.set("officer", String(view.officer));
     params.set("range", view.range);
     if (view.shift) params.set("shift", view.shift);
+    if (view.by === "tickets") params.set("by", view.by);
   }
   const query = params.toString();
   const url = `${window.location.pathname}${query ? `?${query}` : ""}`;

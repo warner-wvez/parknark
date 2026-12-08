@@ -52,6 +52,17 @@ export function boardRows(file: OfficersFile, range: RangeKey, by: RankBy) {
   return { officers, unread };
 }
 
+/**
+ * One officer's place on the leaderboard and how many officers it ranks (Warner's pick, 2026-12-07:
+ * "1st of 193 officers by fines" on the card). Null when they wrote no ticket in the range, so are
+ * not on the board. The unknown-officer row has no rank, so it never counts.
+ */
+export function officerRank(file: OfficersFile, officer: number, range: RangeKey, by: RankBy): { rank: number; of: number } | null {
+  const { officers } = boardRows(file, range, by);
+  const at = officers.findIndex((row) => row.officer === officer);
+  return at < 0 ? null : { rank: at + 1, of: officers.length };
+}
+
 /** The no-officer row in its place by the ranking, among the officers, without a rank of its own. */
 export function withUnreadInPlace(officers: BoardRow[], unread: BoardRow, by: RankBy): BoardRow[] {
   const sorter = order(by);

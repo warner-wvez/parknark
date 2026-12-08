@@ -261,6 +261,7 @@ export function ChanceMap() {
                   <OfficerCard
                     officer={officer.view.officer}
                     range={officer.view.range}
+                    by={officer.view.by}
                     state={officer.state}
                     shift={officer.shift}
                     shiftState={officer.shiftState}

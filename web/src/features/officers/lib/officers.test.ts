@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import type { Meta, StatsFile } from "../../shared/types/published.ts";
+import { officerRank } from "./board.ts";
 import { shiftFileName, type OfficerCheck, type OfficerFile, type OfficersFile, type RangeSums, type ShiftFile } from "../types.ts";
 
 const OUT = new URL("../../../../../out/", import.meta.url);
@@ -53,6 +54,8 @@ test("officer-checks.json matches the leaderboard", () => {
     assert.equal(check.officers, rows.filter((r) => r[1] > 0).length);
     const top = [...board.officers].sort((a, b) => sumsIn(b, i)[0] - sumsIn(a, i)[0] || a[0] - b[0])[0];
     assert.deepEqual(check.top, [top[0], ...sumsIn(top, i)]);
+    // The card's rank line: the top officer is 1st of every officer with a ticket in the range.
+    assert.deepEqual(officerRank(board, top[0], check.range, "fines"), { rank: 1, of: check.officers });
   });
 });
 
