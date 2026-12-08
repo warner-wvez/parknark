@@ -589,8 +589,14 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
   tablets and computers too (it was only as wide as its buttons, so text scrolled past half hidden
   beside it), the buttons keeping their width; a screen reader hears the paragraph change with the
   range.
-- **Open for Warner:** where Thanksgiving is labeled. The 7 days compared with in "Last 7 days" held
-  it, but the line starts the day after them, so no note shows (picks page in the run folder). Also
-  seen: on a 320 px phone "since Aug 8", two blocks' readings still run onto two lines; and the
+- **Where Thanksgiving is labeled (his pick, 2026-12-08):** the daily line also draws the days the
+  range is compared with, light blue before the range's blue, so in "Last 7 days" it runs Nov 21 to
+  Dec 4 and Nov 26 carries its "Holiday" note; "Last 30 days" runs from Oct 6; "Since Aug 8" has
+  nothing before it. The small chart's drag starts on all the days the line shows, and the table
+  lists them.
+- **Open for Warner:** how the findings and the days over the daily chart stand out (he found them
+  reading as fine print; picks page in `~/jobze-runs/parknark-hierarchy-2026-12-08/picks/`), which
+  also settles the light blue line's contrast (1.7:1 on white, under the 3:1 asked of chart marks).
+  Also seen: on a 320 px phone "since Aug 8", two blocks' readings still run onto two lines; and the
   heatmap's table is 438 px wide, so on phones it scrolls sideways inside its box (older than this
   work). Report: `reports/impeccable/AUDIT-stepB-2026-12-08.md`.
