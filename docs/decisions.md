@@ -554,3 +554,43 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
 - **Open for Warner:** the handle's pill is 2.17:1 against the glass (WCAG asks 3:1); whether a route
   pin tapped while the sheet is low should raise it; the stuck bands' look. Report:
   `reports/impeccable/AUDIT-stepA-2026-12-08.md`.
+
+## 2026-12-08: the Data page redo
+
+- **Order and grid (Warner's picks, 2026-12-06):** totals first, then the opening grid's order:
+  what for, where, officers, when, each day, so a tap on a finding lands on its section in the same
+  order. Second City's margins and grid (his "follow the same margin style"): a column up to 1,280
+  px with 32 px sides (16 px under 768 px), sections 24 px apart, totals 1 across on phones, 2 from
+  768 px and 4 from 1,280, what for beside where from 1,280, officers and the daily line full width.
+  At 1440 that leaves 112 px each side instead of 296. The week heatmap stays (his pick).
+- **A paragraph over the totals (his picks):** two sentences with the numbers in bold: how much, the
+  comparison with the same number of days just before, the top type and the busiest day, as "In the
+  last 7 days, officers wrote 19,660 tickets with $1,528,170 in fines, 17% more than the 16,848
+  tickets from Nov 21 to 27. 41% were for an expired plate or temporary tag, and Thursday was the
+  busiest day." It names what it is compared with, gives the count beside the percent, and never
+  says why. "Since Aug 8" has nothing before it, so no comparison there. All of it is sums over the
+  day rows in stats.json (no new file); `summary.test.ts` adds every figure up again from the rows
+  and ties it to meta.json, officers.json's earlier ranges and officer-checks.json.
+- **Section titles (his pick):** a bold topic title, then the finding in one sentence ("41% of
+  tickets were for an expired plate or temporary tag."), then the gray line that says what is
+  counted, where there was one.
+- **The route composes:** the page's layout moved from `features/stats/components/stats-page.tsx`
+  to `app/data/data-page.tsx`; the sections stay in features/stats and features/officers. The
+  daily line's section gets its own id, `#each-day`; `#money` is now the paragraph and the totals.
+- **Calls made inside the picks:** over more than a week the busiest day reads as "Thursdays were
+  the busiest days" (an average of each weekday, holidays left out, as the heatmap); the paragraph
+  is 56ch wide, since 75ch held 95 to 100 characters a line and his pick says 75 at most; when what
+  for and where stack under 1,280 px they sit 24 px apart, as sections do; the officers' finding
+  follows fines, the leaderboard's own order.
+- **Audit fixes:** the daily chart's line over the chart names only its days until a drag picks
+  others, so the totals are said once, at the top; on phones a busiest block's reading ("66 tickets,
+  $5,360") goes under its bar instead of breaking over two lines beside it; the heatmap's "Show as a
+  table" is 44 px tall on touch screens (it was 36); the sticky range band spans the column on
+  tablets and computers too (it was only as wide as its buttons, so text scrolled past half hidden
+  beside it), the buttons keeping their width; a screen reader hears the paragraph change with the
+  range.
+- **Open for Warner:** where Thanksgiving is labeled. The 7 days compared with in "Last 7 days" held
+  it, but the line starts the day after them, so no note shows (picks page in the run folder). Also
+  seen: on a 320 px phone "since Aug 8", two blocks' readings still run onto two lines; and the
+  heatmap's table is 438 px wide, so on phones it scrolls sideways inside its box (older than this
+  work). Report: `reports/impeccable/AUDIT-stepB-2026-12-08.md`.
