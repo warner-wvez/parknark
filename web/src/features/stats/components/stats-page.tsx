@@ -60,7 +60,10 @@ export function StatsPage({ meta, stats, officers }: { meta: Meta; stats: StatsF
 
   return (
     // scroll-pt: a link the keyboard reaches scrolls into view below the sticky range picker, not under it.
-    <main className="h-dvh scroll-pt-20 overflow-y-auto bg-white">
+    // relative: the rows' screen-reader labels (sr-only, absolute) stay inside this scroller. Without
+    // it they hung off the page itself, ~2,800 px below the last row, and a swipe past the end
+    // scrolled the page into blank white (found 2026-12-07).
+    <main className="relative h-dvh scroll-pt-20 overflow-y-auto bg-white">
       <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10 px-4 pt-10 pb-40">
         <header className="flex flex-col gap-2">
           <h1 className="text-time font-bold text-ink">Chicago&rsquo;s parking tickets</h1>
