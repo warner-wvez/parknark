@@ -511,3 +511,46 @@ The full log with test numbers lives outside the repo (decisions log, 2026-11-23
 - **Open for Warner:** a rank line on the card (the checklist's "a number needs context"), and the
   long card for a busy officer since Aug 8 (66 shifts in both the timeline and the list). Both go on
   the step 5 picks page. Report: `reports/impeccable/AUDIT-step3-2026-12-06.md`.
+
+## 2026-12-07: the officer card picks, one panel, and Home and Data
+
+- **The officer card (Warner's picks, 2026-12-06):** a trail on the card's first line ("Officers >
+  Officer 731 > Fri, Dec 4", UI Stacks' Breadcrumbs; "Officers" is a plain link back to the
+  leaderboard in the same range); the rank under the name ("1st of 193 officers by fines"), which
+  follows the leaderboard's switch through `&by=tickets` in the address (fines, the leaderboard's own
+  order, is never written); on one shift the card's header and then the sort stay in view while the
+  tickets scroll; the tickets sort Newest, Oldest or By type (grouped under each type, the most common
+  first), keeping their time-order numbers so they still match the route's pins; the shift list shows
+  the 10 newest, then "Show all N shifts".
+- **On phones, one slim bar (his pick, 2026-12-07):** the header and the sort covered 73 to 90% of a
+  phone's ticket list, so on phones only the sort stays, as one bar that names the officer and the day.
+- **Calls made inside the picks:** "the map" kept together so "map." never sits alone on a 320 px
+  phone; the stuck bands run edge to edge across the panel's 16 px sides with a thin line under the
+  lowest one; once the list is open the button reads "Show the 10 newest"; on the glass panel a stuck
+  band turns white once rows pass under it, since Chromium's backdrop-filter on a sticky band does not
+  frost its own scroller's rows (tested 2026-12-07). White until he picks that look.
+- **Text sizes (Data page pick 7, 2026-12-06: "theme.css sizes"):** tailwind-merge read theme.css's
+  sizes (text-meta, text-ctl and the rest) as colors and dropped one whenever a color class came after
+  it. `cn` now names them as sizes.
+- **Home and Data replace the dock (Warner, 2026-12-07):** on phones a white bar at the bottom with two
+  tabs, as on Walz's sf-parking (an icon over its label, the current one blue and filled); on tablets
+  and computers Home and Data sit side by side above the search, spanning its 348 px (shadcn's
+  navigation-menu on Radix, in the range buttons' look); on the Data page they sit above the title (his
+  pick A). The dock's springy curve went with it.
+- **One panel (Warner, 2026-12-07):** the city line is the panel's first line, on the same glass as the
+  search and the card. It holds only "Chicago made $N in parking tickets in the last 7 days": the
+  ticket count, the hourly rate, the history line and "How does this work?" are gone, since the opening
+  grid holds them and its "i" opens the explainer. The days button keeps the longer label's room, so
+  the panel never changes size as the days change.
+- **The phone sheet (his pick, 2026-12-07, Walz's sf-parking as the guide):** the panel sits on the tab
+  bar with no gap and drags between three heights: the handle and the city line; that plus 45% of the
+  screen, where it opens (the room the card had before; Walz's 50% would leave an iPhone 13 about 160
+  px for the search and the card); and 90% of the screen, as Walz. It follows the finger, then settles
+  on the nearest height in 0.3 s, as Walz. The handle is also a 44 px button stepping through the
+  heights (WCAG 2.5.7). Keyboard focus below the city line raises a low sheet first (WCAG 2.4.11). The
+  map's credits ride above the sheet.
+- **Found and fixed:** the Data page's screen-reader labels let the page itself scroll about 2,800 px
+  into blank white; the page now holds them (`relative` on main).
+- **Open for Warner:** the handle's pill is 2.17:1 against the glass (WCAG asks 3:1); whether a route
+  pin tapped while the sheet is low should raise it; the stuck bands' look. Report:
+  `reports/impeccable/AUDIT-stepA-2026-12-08.md`.
