@@ -29,7 +29,7 @@ import { MoneyTiles } from "@/features/stats/components/money-tiles";
 import { TypeBars } from "@/features/stats/components/type-bars";
 import { WeekHeatmap } from "@/features/stats/components/week-heatmap";
 import { rangeDays, rangeLabel, totals, typeTotals, weekHours } from "@/features/stats/lib/range";
-import { findings, summaryWords } from "@/features/stats/lib/summary";
+import { comparison, findings, summaryWords } from "@/features/stats/lib/summary";
 
 function subscribeNever() {
   return () => undefined;
@@ -170,6 +170,7 @@ export function DataPage({ meta, stats, officers }: { meta: Meta; stats: StatsFi
               all={stats.days.map((d) => ({ day: d.day, fines: dayFines(d), tickets: dayTickets(d) }))}
               first={days[0].day}
               last={days[days.length - 1].day}
+              before={comparison(stats, range)?.first}
               holidays={meta.holidays}
               label={`Fines written each day, ${inSentence}`}
             />

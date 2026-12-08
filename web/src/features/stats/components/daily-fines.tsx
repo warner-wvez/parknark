@@ -6,6 +6,10 @@
  * across to pick the days the line shows. The picked days start as the page's range; dragging
  * changes this chart and the totals under it only. Hovering or tapping the line reads a day, and
  * the table holds every picked day without hovering. Drawn with Unovis, which loads on first use.
+ *
+ * Over the last 7 or 30 days the line also draws the days the page compares them with, in light
+ * blue before the range's blue (Warner's pick, 2026-12-08), so a holiday among those days (Nov 26)
+ * shows on the line that the paragraph's comparison rests on.
  */
 import { useEffect, useRef, useState } from "react";
 import { useElementWidth } from "@/features/shared/hooks/use-element-width";
@@ -27,20 +31,24 @@ type Props = {
   /** The page's range: the first and last day it covers. */
   first: string;
   last: string;
+  /** The first of the days the range is compared with, just before it; none "since Aug 8". */
+  before?: string;
   holidays: string[];
   label: string;
 };
 
-export function DailyFines({ all, first, last, holidays, label }: Props) {
+export function DailyFines({ all, first, last, before, holidays, label }: Props) {
   const { U, failed, retry } = useUnovis();
   const { ref: mainRef, width } = useElementWidth<HTMLDivElement>();
   const overview = useRef<HTMLDivElement>(null);
-  const pageRange = `${first}/${last}`;
+  const pageRange = `${before ?? first}/${first}/${last}`;
   // Days picked with the brush, kept only while the page's range stays the same.
   const [brushed, setBrushed] = useState<{ range: string; a: number; b: number } | null>(null);
 
-  const startAt = Math.max(0, all.findIndex((p) => p.day === first));
-  const endAt = Math.max(startAt, all.findLastIndex((p) => p.day === last));
+  const rangeAt = Math.max(0, all.findIndex((p) => p.day === first));
+  // The line opens on the compared days and the range together, and the brush starts on both.
+  const startAt = before ? Math.max(0, Math.min(rangeAt, all.findIndex((p) => p.day === before))) : rangeAt;
+  const endAt = Math.max(rangeAt, all.findLastIndex((p) => p.day === last));
   const [a, b] = brushed?.range === pageRange ? [brushed.a, brushed.b] : [startAt, endAt];
   const shown = all.slice(a, b + 1);
   const fines = shown.reduce((s, p) => s + p.fines, 0);
@@ -59,7 +67,9 @@ export function DailyFines({ all, first, last, holidays, label }: Props) {
     const top = Math.max(...points.map((p) => p.fines), 1) * 1.05;
     const dayAt = (i: number) => points[Math.max(0, Math.min(n - 1, Math.round(i)))].day;
 
-    const line = new U.Line<Point>({ x: (d) => d.i, y: (d) => d.fines, color: "var(--color-blue)", lineWidth: 2, curveType: U.CurveType.Linear });
+    // Two lines that meet on the range's first day: light blue before it, blue from it on.
+    const earlier = new U.Line<Point>({ x: (d) => d.i, y: (d) => (d.i <= rangeAt ? d.fines : undefined), color: "var(--color-blue-300)", lineWidth: 2, curveType: U.CurveType.Linear });
+    const line = new U.Line<Point>({ x: (d) => d.i, y: (d) => (d.i >= rangeAt ? d.fines : undefined), color: "var(--color-blue)", lineWidth: 2, curveType: U.CurveType.Linear });
     const notes = new U.Annotations({ items: [] });
     const chart = new U.XYContainer<Point>(
       mainEl,
@@ -67,7 +77,7 @@ export function DailyFines({ all, first, last, holidays, label }: Props) {
         height: MAIN_H,
         yDomain: [0, top],
         margin: { top: 40, right: 8 },
-        components: [line],
+        components: [earlier, line],
         annotations: notes,
         xAxis: new U.Axis<Point>({ numTicks: 4, tickFormat: (i) => monthDay(dayAt(Number(i))), gridLine: false, tickLine: false }),
         yAxis: new U.Axis<Point>({
@@ -146,7 +156,7 @@ export function DailyFines({ all, first, last, holidays, label }: Props) {
       small.destroy();
     };
     // The brush owns the picked days while the chart lives; a new page range starts it over.
-  }, [U, mainRef, width, all, holidays, startAt, endAt, pageRange]);
+  }, [U, mainRef, width, all, holidays, startAt, rangeAt, endAt, pageRange]);
 
   return (
     <div className="flex flex-col gap-2">
