@@ -45,6 +45,9 @@ export function DailyFines({ all, first, last, holidays, label }: Props) {
   const shown = all.slice(a, b + 1);
   const fines = shown.reduce((s, p) => s + p.fines, 0);
   const tickets = shown.reduce((s, p) => s + p.tickets, 0);
+  // The page's totals sit at the top of the page, so this line names only the days until a drag
+  // picks other days (audit, 2026-12-06: say the totals once).
+  const dragged = a !== startAt || b !== endAt;
 
   useEffect(() => {
     const mainEl = mainRef.current;
@@ -147,9 +150,13 @@ export function DailyFines({ all, first, last, holidays, label }: Props) {
 
   return (
     <div className="flex flex-col gap-2">
-      {/* As on the picks page: the totals for the picked days over the line. */}
+      {/* The days the line shows, and once dragged, their totals. */}
       <p className="text-body text-ink" aria-live="polite">
-        <b>{dollarsText(fines)}</b> in fines, <b>{countText(tickets)} tickets</b>,{" "}
+        {dragged && (
+          <>
+            <b>{dollarsText(fines)}</b> in fines, <b>{countText(tickets)} tickets</b>,{" "}
+          </>
+        )}
         {/* The days stay on one line, so a narrow screen never leaves "4" of "Dec 4" alone. */}
         <span className="whitespace-nowrap">
           {monthDay(shown[0]?.day ?? first)} to {monthDay(shown.at(-1)?.day ?? last)}
