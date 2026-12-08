@@ -17,7 +17,9 @@ export function BusiestBlocks({ blocks }: Props) {
             <span className="w-5 shrink-0 text-meta text-gray tabular-nums">{i + 1}</span>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-body text-ink">{addressLabel(block)}</span>
-              <span className="flex items-center gap-2">
+              {/* On phones the reading goes under its bar: beside it, "66 tickets, $5,360" broke over two
+                  lines (audit, 2026-12-06). The bar keeps its share of the same width either way. */}
+              <span className="flex items-center gap-2 max-sm:flex-col max-sm:items-start max-sm:gap-1">
                 <span className="h-2 rounded-r-[4px] bg-blue" style={{ width: `${(tickets / max) * 60}%` }} aria-hidden />
                 <span className="text-meta text-gray">
                   {countText(tickets)} tickets, {dollarsText(fines)}
