@@ -1,6 +1,7 @@
 /** Adds up the Data page's numbers for one range of days. */
-import { monthDay, ticketName } from "@/features/shared/lib/format";
-import { dayFines, dayTickets, type Meta, type RangeKey, type StatsDay, type StatsFile } from "@/features/shared/types/published";
+// Relative paths with their extension, so the web test can load this file in plain Node.
+import { monthDay, ticketName } from "../../shared/lib/format.ts";
+import { dayFines, dayTickets, type Meta, type RangeKey, type StatsDay, type StatsFile } from "../../shared/types/published.ts";
 
 export function rangeDays(stats: StatsFile, range: RangeKey): StatsDay[] {
   return range === "all" ? stats.days : stats.days.slice(-Number(range));
