@@ -14,6 +14,7 @@ import { GlassEffect } from "@/features/shared/components/ui/glass-effect";
 import { cn } from "@/lib/cn";
 import { useParkDataContext } from "../context/park-data";
 import { useCardState } from "../hooks/use-card-state";
+import { useSheet } from "../hooks/use-sheet";
 import { useBlock } from "../hooks/use-block";
 import { useCitywide } from "../hooks/use-citywide";
 import { useCityRotation } from "../hooks/use-city-rotation";
@@ -31,10 +32,12 @@ import { HowItWorks } from "./how-it-works";
 import { OpeningSearch } from "./opening-search";
 import { OpeningTiles } from "./opening-tiles";
 import { SearchBox } from "./search-box";
+import { SheetHandle } from "./sheet-handle";
 import { StartHint } from "./start-hint";
 import { TicketMap, type MapPoint, type ShadedPoint } from "./ticket-map";
 import { SectionBoundary } from "@/features/shared/components/ui/section-boundary";
 import { OfficerCard } from "@/features/officers/components/officer-card";
+import { SideNav } from "@/features/nav/components/side-nav";
 import { useOfficerView } from "@/features/officers/hooks/use-officer-view";
 
 const DEFAULT_STAY = 60;
@@ -56,6 +59,9 @@ function hasSpotInUrl(): boolean {
 // The opening grid's round buttons (the search, "i", close): 44 px on every device, the search box's height
 // (Warner's pick, 2026-12-05), with the icon size the search's magnifier uses.
 const ROUND = 44;
+// What turns a piece's own glass off once the panel's glass (one glass card, the city line's,
+// theme.css .pn-glass-card) holds it.
+const NO_GLASS = "bg-transparent shadow-none backdrop-filter-none";
 const GLYPH = glyphFor(ROUND);
 
 export function ChanceMap() {
@@ -68,7 +74,8 @@ export function ChanceMap() {
   useUrlState(state, dispatch, DEFAULT_STAY, limits);
   const [howOpen, setHowOpen] = useState(false);
   const now = useChicagoNow(meta.step_minutes);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const bannerRef = useRef<HTMLDivElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   // The app opens on its own screen (the city line and the tiles); nothing else shows until it is
@@ -156,14 +163,20 @@ export function ChanceMap() {
     const { block, center } = highlights.busiest;
     pickFromOpening({ kind: "place", block, center, label: block });
   };
+  // Once the city line has landed, the panel's glass takes over from its two pieces' own (the city
+  // line flies in on its own glass; the rest fades in on its own below it, flush, so nothing moves).
+  const merged = !introOpen && (settled || deepLink);
+  const sheet = useSheet(!introOpen, mainRef, panelRef, bannerRef);
   const round = "pn-tap grid shrink-0 place-items-center rounded-full bg-white/80 text-ink shadow-raised backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue";
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden" data-intro={introOpen ? "open" : undefined}>
+    <main ref={mainRef} className="relative h-dvh w-full overflow-hidden" data-intro={introOpen ? "open" : undefined}>
       {/*
-        The banner and the panel stack down the screen with the map showing around them. On a
-        phone the banner sits at the top and the panel at the bottom; on a computer the panel
-        hangs under the banner on the left, and the banner stops short of the zoom buttons.
+        Once the opening screen closes, the city line and the panel are one glass panel (Warner,
+        2026-12-07): the city line first, then the search and the card. On a tablet or computer it
+        sits on the left, 380 px wide, with Home and Data above the search. On a phone it is a
+        sheet across the bottom, right on top of the tab bar (Home and Data), that drags up and down
+        by its handle and the city line, as Walz's (useSheet).
       */}
       <div
         ref={introRef}
@@ -185,7 +198,7 @@ export function ChanceMap() {
                 "inset-2 m-auto grid h-fit max-h-[calc(100%-1rem)] w-auto max-w-[960px] grid-cols-1 gap-3 overflow-y-auto rounded-md p-3 transition-[background-color,box-shadow] duration-150 sm:inset-4 sm:max-h-[calc(100%-2rem)] sm:grid-cols-6 sm:grid-rows-[auto_410px_190px] sm:p-4 sm:pt-3",
                 closing ? "bg-transparent shadow-none" : "pn-glass-card",
               )
-            : "inset-x-2 top-2 bottom-[112px] flex flex-col gap-2 sm:top-3 sm:right-14 sm:left-3 sm:gap-3",
+            : "inset-0 flex flex-col sm:top-3 sm:right-14 sm:bottom-3 sm:left-3",
         )}
       >
         {introOpen && (
@@ -216,6 +229,20 @@ export function ChanceMap() {
           moves and reshapes into the banner over the search. Staying the same element keeps
           the rotating numbers going through the move.
         */}
+        <div
+          ref={panelRef}
+          className={cn(
+            "contents",
+            !introOpen &&
+              cn(
+                // Clip, not hidden: a clip is no scroller, so a row scrolled into view or a focused field
+                // can never shift the panel inside its own frame.
+                "pointer-events-auto flex min-h-0 flex-col overflow-clip sm:w-[380px] sm:rounded-md",
+                "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-[var(--tab-bar-h)] max-sm:h-[var(--sheet-h)] max-sm:rounded-t-md max-sm:transition-[height] max-sm:duration-300 max-sm:ease-[cubic-bezier(0,0,0.2,1)] motion-reduce:transition-none [[data-dragging]_&]:transition-none",
+                merged && "pn-glass-card",
+              ),
+          )}
+        >
         <motion.div
           ref={bannerRef}
           layout
@@ -223,12 +250,18 @@ export function ChanceMap() {
           initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ layout: { duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }, default: { duration: 0.25 } }}
-          className={cn("pointer-events-auto relative shrink-0 overflow-hidden rounded-md", introOpen ? "sm:col-span-4 sm:col-start-1 sm:row-start-2" : "sm:self-start")}
+          className={cn(
+            "pointer-events-auto relative shrink-0 overflow-hidden rounded-md",
+            introOpen ? "sm:col-span-4 sm:col-start-1 sm:row-start-2" : "rounded-b-none",
+            sheet.active && "touch-none select-none",
+          )}
+          {...sheet.dragProps}
         >
           <GlassEffect
-            className={cn("flex-col rounded-md font-normal", introOpen ? "h-full px-6 py-5" : "px-4 py-3")}
+            className={cn("flex-col rounded-md font-normal", introOpen ? "h-full px-6 py-5" : cn("rounded-b-none px-4 py-3 max-sm:pt-0 sm:pt-4", merged && NO_GLASS))}
             innerClassName={introOpen ? "flex h-full flex-col justify-between gap-4" : undefined}
           >
+            {sheet.active && <SheetHandle stop={sheet.stop} onStep={sheet.step} />}
             <motion.div
               layout="position"
               transition={{ duration: reduceMotion ? 0 : MOVE_MS / 1000, ease: MOVE_EASE }}
@@ -237,7 +270,7 @@ export function ChanceMap() {
               {introOpen ? (
                 <CityHero now={now} rotation={rotation} />
               ) : (
-                <CityHeadline now={now} onHowItWorks={() => setHowOpen(true)} rotation={rotation} />
+                <CityHeadline rotation={rotation} />
               )}
             </motion.div>
           </GlassEffect>
@@ -248,11 +281,12 @@ export function ChanceMap() {
             initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: reduceMotion ? 0 : 0.35 }}
-            ref={panelRef}
             aria-label={officer.view ? `Officer ${officer.view.officer}` : "Ticket chance"}
-            className="pointer-events-auto flex min-h-0 flex-col overflow-hidden rounded-md bg-white shadow-raised max-sm:mt-auto max-sm:max-h-[45dvh] sm:w-[380px]"
+            className={cn("pointer-events-auto flex min-h-0 flex-col overflow-clip rounded-b-md max-sm:flex-1 max-sm:rounded-b-none", !merged && "pn-glass-card")}
+            {...sheet.bodyProps}
           >
-            <div className="shrink-0 p-4 pb-2">
+            <div className="flex shrink-0 flex-col gap-2 p-4 pt-1 pb-2">
+              <SideNav className="max-sm:hidden" />
               <SearchBox onPick={pick} />
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">
@@ -296,6 +330,7 @@ export function ChanceMap() {
             </div>
           </motion.aside>
         )}
+        </div>
       </div>
       {/* After the panel, so the keyboard reaches the search and the card before the map. */}
       <SectionBoundary name="the map" align="center">
@@ -306,7 +341,6 @@ export function ChanceMap() {
           points={officer.view || !(settled || deepLink) ? NO_POINTS : points}
           nearby={officer.view ? NO_SHADED : nearbyPoints}
           panelRef={panelRef}
-          bannerRef={bannerRef}
           officer={officer.map}
           picked={officer.picked}
           onPin={officer.pick}

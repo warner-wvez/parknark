@@ -163,3 +163,26 @@ body {
     backdrop-filter: none;
   }
 }
+
+/* The phone's tab bar and the sheet above it (Warner, 2026-12-07, after Walz's Find My Parking
+   Cops): the bar is 60 px plus the iPhone's home bar; the map page's sheet sits right on top of it,
+   --sheet-h tall (set by useSheet). The map's credits and corner buttons at the bottom sit just
+   above the sheet, so the credits stay in sight, and move with it. Outside any layer, so it beats
+   MapLibre's own sheet. */
+:root {
+  --tab-bar-h: calc(60px + env(safe-area-inset-bottom));
+}
+@media (width < 40rem) {
+  main[data-sheet] :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) {
+    bottom: calc(var(--tab-bar-h) + var(--sheet-h, 0px));
+    transition: bottom 300ms cubic-bezier(0, 0, 0.2, 1);
+  }
+  main[data-sheet][data-dragging] :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) {
+    transition: none;
+  }
+}
+@media (width < 40rem) and (prefers-reduced-motion: reduce) {
+  main[data-sheet] :is(.maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right) {
+    transition: none;
+  }
+}

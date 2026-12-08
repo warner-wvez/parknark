@@ -31,7 +31,6 @@ type Props = {
   nearby: ShadedPoint[];
   /** The panel and the banner over the map; the picked block is centered in the part they leave. */
   panelRef: RefObject<HTMLElement | null>;
-  bannerRef: RefObject<HTMLElement | null>;
   officer?: OfficerMap | null;
   /** The route's picked ticket, by its number. */
   picked?: number | null;
@@ -55,8 +54,6 @@ function themeColor(name: string): string {
 }
 
 const EDGE = 16;
-// Room for the dock along the bottom of the screen.
-const DOCK_ROOM = 120;
 
 // The least map the padding leaves in each direction. On a small phone the banner and a tall card
 // can cover all but a strip, and padding wider than the map makes MapLibre's fit fail
@@ -71,13 +68,14 @@ function leaveRoom(a: number, b: number, size: number): [number, number] {
   return [Math.floor(a * keep), Math.floor(b * keep)];
 }
 
-/** Map padding that keeps the picked block out from under the banner, the panel, and the dock. */
-function visibleArea(panel: HTMLElement | null, banner: HTMLElement | null) {
-  const top = banner ? Math.round(banner.getBoundingClientRect().bottom) + EDGE : EDGE;
-  let area = { top, bottom: DOCK_ROOM, left: EDGE, right: EDGE };
-  if (panel) {
-    const box = panel.getBoundingClientRect();
-    const besideIt = box.right < window.innerWidth / 2;
+/** Map padding that keeps the picked block out from under the panel (and, on a phone, the tab bar under it). */
+// The panel holds the city line (Warner, 2026-12-07), so the map is clear to the top: on a tablet
+// or computer the panel covers the left, on a phone the sheet and the tab bar under it the bottom.
+function visibleArea(panel: HTMLElement | null) {
+  const box = panel?.getBoundingClientRect() ?? null;
+  const besideIt = box !== null && box.right < window.innerWidth / 2;
+  let area = { top: EDGE, bottom: EDGE, left: EDGE, right: EDGE };
+  if (box) {
     area = besideIt
       ? { ...area, left: Math.round(box.right) + EDGE }
       : { ...area, bottom: Math.round(window.innerHeight - box.top) + EDGE };
@@ -104,7 +102,7 @@ function asFeatures(points: (MapPoint & { shade?: string })[]): GeoJSON.FeatureC
   };
 }
 
-export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef, officer = null, picked = null, onPin }: Props) {
+export function TicketMap({ mapKey, focus, points, nearby, panelRef, officer = null, picked = null, onPin }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
   const pinsRef = useRef<Map<number, Marker>>(new Map());
@@ -203,11 +201,11 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef, 
     if (!map) return;
     const apply = () => {
       (map.getSource("tickets") as GeoJSONSource | undefined)?.setData(asFeatures(points));
-      if (focus) map.flyTo({ center: [focus[1], focus[0]], zoom: 17, duration: 800, padding: visibleArea(panelRef.current, bannerRef.current) });
+      if (focus) map.flyTo({ center: [focus[1], focus[0]], zoom: 17, duration: 800, padding: visibleArea(panelRef.current) });
     };
     if (map.getSource("tickets")) apply();
     else map.once("load", apply);
-  }, [focus, points, panelRef, bannerRef]);
+  }, [focus, points, panelRef]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -218,11 +216,11 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef, 
       // Widen the view so every listed block and the user's block are in sight.
       const bounds = new LngLatBounds([focus[1], focus[0]], [focus[1], focus[0]]);
       for (const p of nearby) bounds.extend([p.lng, p.lat]);
-      map.fitBounds(bounds, { padding: visibleArea(panelRef.current, bannerRef.current), maxZoom: 17, duration: 600 });
+      map.fitBounds(bounds, { padding: visibleArea(panelRef.current), maxZoom: 17, duration: 600 });
     };
     if (map.getSource("nearby")) apply();
     else map.once("load", apply);
-  }, [nearby, focus, panelRef, bannerRef]);
+  }, [nearby, focus, panelRef]);
 
   // An officer: the dots fill and the map fits them, or a shift's route comes in three steps as on
   // Walz's map: the numbered pins, then the line joining them, then the map fits the whole route.
@@ -237,7 +235,7 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef, 
       if (coords.length === 0) return;
       const bounds = new LngLatBounds(coords[0], coords[0]);
       for (const c of coords) bounds.extend(c);
-      map.fitBounds(bounds, { padding: visibleArea(panelRef.current, bannerRef.current), maxZoom, duration: reduce ? 0 : 1000 });
+      map.fitBounds(bounds, { padding: visibleArea(panelRef.current), maxZoom, duration: reduce ? 0 : 1000 });
     };
     const apply = () => {
       const dots = map.getSource("officer-dots") as GeoJSONSource | undefined;
@@ -277,7 +275,7 @@ export function TicketMap({ mapKey, focus, points, nearby, panelRef, bannerRef, 
       for (const marker of pins.values()) marker.remove();
       pins.clear();
     };
-  }, [officer, panelRef, bannerRef]);
+  }, [officer, panelRef]);
 
   // The picked ticket's pin grows and turns dark, over the others.
   useEffect(() => {

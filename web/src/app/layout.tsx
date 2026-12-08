@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Dock } from "@/features/dock/components/dock";
+import { TabBar } from "@/features/nav/components/tab-bar";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en">
       <body>
         {children}
-        <Dock />
+        <TabBar />
       </body>
     </html>
   );

@@ -19,6 +19,7 @@ import { DailyFines } from "./daily-fines";
 import { MoneyTiles } from "./money-tiles";
 import { TypeBars } from "./type-bars";
 import { WeekHeatmap } from "./week-heatmap";
+import { SideNav } from "@/features/nav/components/side-nav";
 
 function subscribeNever() {
   return () => undefined;
@@ -64,8 +65,11 @@ export function StatsPage({ meta, stats, officers }: { meta: Meta; stats: StatsF
     // it they hung off the page itself, ~2,800 px below the last row, and a swipe past the end
     // scrolled the page into blank white (found 2026-12-07).
     <main className="relative h-dvh scroll-pt-20 overflow-y-auto bg-white">
-      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10 px-4 pt-10 pb-40">
+      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-10 px-4 pt-10 pb-24 sm:pb-10">
         <header className="flex flex-col gap-2">
+          {/* Home and Data on tablets and computers, above the title (Warner's pick, 2026-12-07), the
+              map panel's component at its size there; phones have the tab bar. */}
+          <SideNav className="mb-4 max-sm:hidden sm:w-[348px]" />
           <h1 className="text-time font-bold text-ink">Chicago&rsquo;s parking tickets</h1>
           <p className="text-body text-gray">
             From all {countText(stats.days.reduce((n, d) => n + dayTickets(d), 0))} tickets written from{" "}
